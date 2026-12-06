@@ -1,0 +1,17 @@
+# build
+target/
+build/
+node_modules/
+dist/
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+# secrets and local data
+.env
+.env.*
+*.pem
+*.key
+# personal data never goes in this public repo
+data/private/
