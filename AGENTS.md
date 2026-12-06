@@ -4,11 +4,11 @@ Rules for agents and people. `CLAUDE.md` only points here.
 
 ## Project
 A graph of my own AI workflows: which steps run, what they cost, why they exist.
-Status: no code yet. First task: AIW-5 (CI on every PR, protected `main`, Docker image).
+Status: no code yet. First task: AIW-11 (CI on every PR, protected `main`, Docker image).
 Stack (planned): Java 25, Spring Boot 4, Spring AI, `./mvnw`, PostgreSQL + pgvector + Flyway, React + Vite, Testcontainers.
 
 ## Commands
-Build, test and verify commands: TBD in AIW-5. Until then nothing is "done".
+Build, test and verify commands: TBD in AIW-11. Until then nothing is "done".
 Once per clone: `git config core.hooksPath .githooks` (secret scan with gitleaks before each commit).
 
 ## Which source wins
