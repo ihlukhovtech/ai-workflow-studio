@@ -20,6 +20,48 @@ Task spec → this file → `docs/adr/` → `docs/specs/` → code.
 - A finished plan is removed; what stays true moves into the `as-built` spec of the module.
 - `docs/adr/` is append-only: context → decision → consequences.
 
+## Test levels
+From the bottom up. Write each test at the lowest level that still shows the behaviour.
+
+| Level | Tool | Use for |
+|---|---|---|
+| Unit | JUnit 5, AssertJ | Logic in one class. Mock only external systems, never own modules |
+| Spring slice | `@WebMvcTest`, `@DataJpaTest` | One layer with Spring wiring |
+| Integration | Testcontainers (PostgreSQL) | SQL, Flyway, transactions. No H2 |
+| Contract | JSON Schema (`agent.runs`), REST shape tests | Every API or message another side reads |
+| E2E | Playwright for Java | One key user path per slice, from slice 1 |
+| Property | jqwik | Parsers with many input shapes (JSONL parser first) |
+| Mutation | PIT | Do tests catch bugs? Report only until 2027-01-09, then a threshold (ADR) |
+
+An acceptance criterion (`AC1`…) gets its test at API or integration level. Logic below it gets unit tests.
+
+## Verification by change type
+The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`; `--no-revert` skips "the new test fails without the change".
+
+| Change | Skill | Minimum check | `verify.sh` |
+|---|---|---|---|
+| New feature | `/ticket-greenfield` | One test per AC (API/integration), red first. Unit tests for logic. A shape test for each new endpoint or message | full |
+| Extension | `/ticket-change` | Characterization tests before the change. AC tests. Contract tests on Testcontainers for touched APIs and SQL | full |
+| Bug fix | `/ticket-fix` | A test that shows the bug at the lowest level, red before the fix | full |
+| DB migration | `/ticket-migration` | Flyway on Testcontainers. One scenario per data mapping rule | full |
+| Library upgrade, rename | `/ticket-migration` | Whole suite green. Tests change only in syntax, assertions stay equivalent | `--no-revert` |
+| Refactor, same behaviour | `/do` | Existing tests green. No new tests needed | `--no-revert` |
+| Docs | — | Links work, spec map updated | — |
+| CI, build | — | PR green. `.github/**` changes only by the owner | — |
+
+## Protected tests
+- A change to an existing test asks the owner first (`.claude/hooks/protect-tests.py`). New test files are free.
+- The agent cannot edit `.github/**`, `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
+- CI runs `scripts/tamper_check.py` on the PR diff. A hard signal fails the PR. Only the owner's `tests-approved` label lets it through.
+- These local rules do not bind an agent outside this machine: GitHub cannot tell the agent from the owner. CI is the backstop.
+
+## Reliability targets
+Checked from CI data; flaky and time thresholds are reviewed after two weeks of runs.
+- 0 merges to `main` with red CI.
+- 0 hard `tamper_check` signals in `main` without `tests-approved`.
+- Flaky tests under 2% of runs (Allure history).
+- CI on a PR: 15 minutes at most.
+
 ## Done means
 - Every acceptance criterion (`AC1`…, Given/When/Then) has a test, and the test was red first.
 - The verify command is green, with its output shown.
