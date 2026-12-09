@@ -11,6 +11,7 @@ Status: accepted · Date: 2026-12-09 · Task: AIW-27 (used by AIW-11)
 ## Decision
 1. **PR summary:** `mikepenz/action-junit-report` reads Surefire/Failsafe JUnit XML and shows failures in the PR ([repo](https://github.com/mikepenz/action-junit-report)).
 2. **History and flaky tests:** Allure 2 published to GitHub Pages with history ([guide](https://allurereport.org/docs/guides/github-pages/)). Allure 3 on Pages keeps no history between runs (same page), so not Allure 3 for now.
+   Amended 2026-12-10 (AIW-11): two separate histories on the `gh-pages` branch. `main/` gets a point per push to `main`; `pr-N/` gets a point per push to PR N, to see how many tries a fix took. PR runs never enter the `main/` history. `pr-N/` is removed when the PR closes. The `report` job is not a required check.
 3. **Coverage:** JaCoCo XML and HTML. A signal, not a gate.
 4. **Mutation score:** PIT in a separate, non-blocking job after the first module. No threshold until 2027-01-09; then set `mutationThreshold` from one month of data in a new ADR ([PIT Maven](https://pitest.org/quickstart/maven/)).
 5. **Test protection:** a required CI check runs `scripts/tamper_check.py` on the PR diff; a hard signal fails it unless the owner adds the `tests-approved` label. Locally, `.claude/settings.json` asks before an existing test changes and denies the agent `gh pr merge/edit/review`, `gh label`, and edits to `.github/**`, `.claude/**`, `scripts/tamper_check.py`.
@@ -25,4 +26,5 @@ Status: accepted · Date: 2026-12-09 · Task: AIW-27 (used by AIW-11)
 - CI artifacts to keep: JUnit XML, `allure-results`, JaCoCo XML, later PIT XML. AIW-36 reads them.
 - The local rules bind only an agent on this machine. A cloud agent with the same token can still label a PR; CI catches tampering, the owner reads the PR before merge.
 - `tamper_check` was tested on 31 synthetic diffs, not on this code base. For the first two weeks every signal is reviewed and false alarms are noted.
-- Check on the second PR that Allure shows two runs. Measure total CI time on the first PR (target: 15 minutes at most).
+- Check that `pr-N/` shows two runs after two pushes, and `main/` two runs after two merges.
+- The `report` job writes to `gh-pages` from PR runs, and a PR's workflow comes from its own branch. A PR that changes `ci.yml` could damage the reports (not the code or `main`). Accepted: the agent cannot edit `.github/**`, and the owner reads every PR. Measure total CI time on the first PR (target: 15 minutes at most).
