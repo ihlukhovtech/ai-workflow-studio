@@ -46,7 +46,82 @@ jobs:
           path: |
             target/surefire-reports/*.xml
             target/site/jacoco/jacoco.xml
+            target/allure-results/
           retention-days: 30
+
+  # Allure report with run history on GitHub Pages (ADR 0001).
+  # main/  - runs on main only;  pr-N/ - runs of PR N, one point per push.
+  # Not a required check: a failure here never blocks a merge.
+  report:
+    name: report
+    needs: build
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.action != 'labeled' && github.event.action != 'unlabeled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write      # push to the gh-pages branch
+    env:
+      ALLURE_VERSION: 2.46.2
+      DIR: ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
+      PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: pages
+      - name: Switch to gh-pages
+        working-directory: pages
+        run: |
+          if git fetch --depth 1 origin gh-pages; then
+            git switch -C gh-pages FETCH_HEAD
+          else
+            git switch --orphan gh-pages
+          fi
+      - uses: actions/download-artifact@v7
+        with:
+          name: test-reports
+          path: reports
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build report
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -sSfL "https://repo1.maven.org/maven2/io/qameta/allure/allure-commandline/$ALLURE_VERSION/allure-commandline-$ALLURE_VERSION.tgz" | tar xz
+          # upload-artifact drops the common "target/" prefix
+          results=reports/allure-results
+          if [ -d "pages/$DIR/history" ]; then cp -r "pages/$DIR/history" "$results/"; fi
+          printf '{"name":"GitHub Actions","type":"github","buildName":"%s · %s","buildOrder":%s,"buildUrl":"%s","reportUrl":"%s"}' \
+            "$DIR" "${SHA::7}" "${{ github.run_number }}" "$RUN_URL" "$PAGES_URL/$DIR/" > "$results/executor.json"
+          "allure-$ALLURE_VERSION/bin/allure" generate "$results" -o "$RUNNER_TEMP/report" --clean
+      - name: Publish
+        working-directory: pages
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          # Another report may push in between: start again from the fresh branch.
+          for i in 1 2 3 4 5; do
+            if git fetch --depth 1 origin gh-pages; then git reset -q --hard FETCH_HEAD; fi
+            git rm -r -q --ignore-unmatch "$DIR"
+            cp -r "$RUNNER_TEMP/report" "$DIR"
+            touch .nojekyll
+            {
+              echo '<!DOCTYPE html><meta charset="utf-8"><title>Test reports</title><h1>Test reports</h1><ul>'
+              for d in */; do d=${d%/}; echo "<li><a href=\"$d/\">$d</a></li>"; done
+              echo '</ul>'
+            } > index.html
+            git add -A
+            git commit -q -m "Allure report: $DIR, run ${{ github.run_number }}"
+            git push origin HEAD:gh-pages && break
+            if [ "$i" = 5 ]; then exit 1; fi
+            sleep $((i * 3))
+          done
+          echo "Allure report: $PAGES_URL/$DIR/" >> "$GITHUB_STEP_SUMMARY"
 
   tamper-check:
     name: tamper-check

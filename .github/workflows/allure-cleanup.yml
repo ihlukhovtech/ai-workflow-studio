@@ -1,0 +1,43 @@
+name: Allure cleanup
+
+# Removes the pr-N/ report from GitHub Pages when PR N is merged or closed.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write      # push to the gh-pages branch
+    env:
+      DIR: pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Remove report
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          for i in 1 2 3 4 5; do
+            git fetch --depth 1 origin gh-pages || { echo "No gh-pages yet."; exit 0; }
+            git switch -q -C gh-pages FETCH_HEAD
+            [ -d "$DIR" ] || { echo "No $DIR, nothing to remove."; exit 0; }
+            git rm -r -q "$DIR"
+            {
+              echo '<!DOCTYPE html><meta charset="utf-8"><title>Test reports</title><h1>Test reports</h1><ul>'
+              for d in */; do [ -d "$d" ] || continue; d=${d%/}; echo "<li><a href=\"$d/\">$d</a></li>"; done
+              echo '</ul>'
+            } > index.html
+            git add -A
+            git commit -q -m "Remove Allure report $DIR"
+            git push origin HEAD:gh-pages && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
