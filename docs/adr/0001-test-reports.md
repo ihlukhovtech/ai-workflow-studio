@@ -26,5 +26,5 @@ Status: accepted · Date: 2026-12-09 · Task: AIW-27 (used by AIW-11)
 - CI artifacts to keep: JUnit XML, `allure-results`, JaCoCo XML, later PIT XML. AIW-36 reads them.
 - The local rules bind only an agent on this machine. A cloud agent with the same token can still label a PR; CI catches tampering, the owner reads the PR before merge.
 - `tamper_check` was tested on 31 synthetic diffs, not on this code base. For the first two weeks every signal is reviewed and false alarms are noted.
-- Check that `pr-N/` shows two runs after two pushes, and `main/` two runs after two merges.
+- Check that `pr-N/` shows two runs after two pushes, and `main/` two runs after two merges. Checked 2026-12-10: PR #4 gave two runs in `pr-4/`, `pr-4/` was removed on merge; merges of #4 and #5 give two runs in `main/`.
 - The `report` job writes to `gh-pages` from PR runs, and a PR's workflow comes from its own branch. A PR that changes `ci.yml` could damage the reports (not the code or `main`). Accepted: the agent cannot edit `.github/**`, and the owner reads every PR. Measure total CI time on the first PR (target: 15 minutes at most).
