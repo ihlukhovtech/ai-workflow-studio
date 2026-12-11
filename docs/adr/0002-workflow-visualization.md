@@ -1,6 +1,6 @@
 # 0002. Workflow visualization in the studio
 
-Status: proposed · Date: 2026-12-11 · Task: AIW-31 (spike)
+Status: accepted · Date: 2026-12-11 · Task: AIW-31 (spike)
 
 ## Context
 - The studio must show a workflow as a graph with live numbers: runs and time on steps, counts on arrows. Data will come from PostgreSQL (AIW-33).
