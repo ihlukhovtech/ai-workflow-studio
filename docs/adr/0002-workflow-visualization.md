@@ -19,14 +19,19 @@ Status: proposed · Date: 2026-12-11 · Task: AIW-31 (spike)
 
 Build: `vite build` with Mermaid and LikeC4 gives a 3.46 MB main chunk (0.98 MB gzip).
 
-## Decision (proposed, pending the checks below)
-1. **LikeC4** for the interactive graph in the studio: native React component, click API, validated text model. The owner preferred its look in the spike.
-2. **Mermaid** for static diagrams in docs, Obsidian and GitHub; fallback in the studio if LikeC4 fails the browser check.
-3. **Archify** not in the studio: no npm package, iframe only, a CLI run per data change, strict layout limits. Keep it as an agent skill for one-off pages.
+## Decision (option 2 of 3, chosen by the owner 2026-12-11: one tool per place)
+1. **Studio graph: LikeC4.** Native React component, click API, validated text model. The owner preferred its look.
+2. **Docs, Obsidian, README, GitHub: Mermaid.** These render it without a build.
+3. **`/art` pages: inline SVG by default** (22 KB for both languages, no library, works online); **Archify as an option** for complex offline diagrams (one standalone HTML, about 1 MB, a CLI run of about 3 s).
+4. **Archify not in the studio:** no npm package, iframe only, a CLI run per data change, strict layout limits.
+
+Rejected: option 1 (LikeC4 + Mermaid only: plain diagrams in `/art`); option 3 (React Flow in the studio: own node look and layout code). Option 3 comes back if the check below fails.
+
+Also compared in an offline page (not in this repo): React Flow 13.1.0, 0.54 MB, numbers change at runtime with no build.
 
 ## Checks before "accepted"
 - Archify click through the iframe in the browser.
-- LikeC4 with live data: regenerate `.c4` per request, or build the model at runtime.
+- LikeC4 with live data against React Flow, on real numbers from PostgreSQL (Jira task linked to AIW-33). If LikeC4 needs a rebuild per data change, move to option 3.
 
 ## Consequences
 - The studio needs Node 26 in CI for `ui/` (a `ui` job; `.github/**` is edited by the owner).
