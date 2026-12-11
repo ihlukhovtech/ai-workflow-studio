@@ -1,7 +1,6 @@
 {
   "permissions": {
     "deny": [
-      "Edit(**/.github/**)",
       "Edit(**/.claude/**)",
       "Edit(**/scripts/tamper_check.py)",
       "Bash(gh pr merge:*)",

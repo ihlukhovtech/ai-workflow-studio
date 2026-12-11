@@ -47,11 +47,12 @@ The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`;
 | Library upgrade, rename | `/ticket-migration` | Whole suite green. Tests change only in syntax, assertions stay equivalent | `--no-revert` |
 | Refactor, same behaviour | `/do` | Existing tests green. No new tests needed | `--no-revert` |
 | Docs | — | Links work, spec map updated | — |
-| CI, build | — | PR green. `.github/**` changes only by the owner | — |
+| CI, build | — | PR green. CI file changes show as a warning in the PR summary | — |
 
 ## Protected tests
 - A change to an existing test asks the owner first (`.claude/hooks/protect-tests.py`). New test files are free.
-- The agent cannot edit `.github/**`, `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
+- The agent cannot edit `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
+- The agent may edit `.github/**`. `tamper-check` lists changed CI files in the PR summary; the owner reviews `git log -p -- .github/` every two weeks (ADR 0001).
 - CI runs `scripts/tamper_check.py` on the PR diff. A hard signal fails the PR. Only the owner's `tests-approved` label lets it through.
 - These local rules do not bind an agent outside this machine: GitHub cannot tell the agent from the owner. CI is the backstop.
 
