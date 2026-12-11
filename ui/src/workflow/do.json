@@ -1,0 +1,33 @@
+{
+  "id": "do",
+  "title": "/do — light lane for small tasks",
+  "source": "~/.claude/skills/do/SKILL.md",
+  "period": "test data, 30 days",
+  "steps": [
+    { "id": "task", "label": "Task", "kind": "external", "runs": 20, "avgMin": 0 },
+    { "id": "read", "label": "1. Read code, 3-line plan", "kind": "step", "runs": 20, "avgMin": 4 },
+    { "id": "waitOk", "label": "Wait for ok", "kind": "gate", "runs": 6, "avgMin": 9 },
+    { "id": "test", "label": "2. Failing test", "kind": "step", "runs": 13, "avgMin": 6 },
+    { "id": "change", "label": "3. Smallest change", "kind": "step", "runs": 28, "avgMin": 7 },
+    { "id": "verify", "label": "4. verify.sh", "kind": "check", "runs": 28, "avgMin": 3 },
+    { "id": "review", "label": "5. /code-review low", "kind": "check", "runs": 21, "avgMin": 2 },
+    { "id": "report", "label": "6. Stop before commit, report", "kind": "step", "runs": 18, "avgMin": 1 },
+    { "id": "log", "label": "7. Row in LOG.md", "kind": "step", "runs": 18, "avgMin": 1 },
+    { "id": "ticket", "label": "Bigger task: /ticket-*", "kind": "external", "runs": 2, "avgMin": 0 }
+  ],
+  "edges": [
+    { "from": "task", "to": "read", "label": "start", "count": 20, "role": "main" },
+    { "from": "read", "to": "waitOk", "label": "tests to change or risky", "count": 6, "role": "branch" },
+    { "from": "waitOk", "to": "test", "label": "ok", "count": 6, "role": "branch" },
+    { "from": "read", "to": "test", "label": "behaviour changes", "count": 7, "role": "main" },
+    { "from": "read", "to": "change", "label": "same behaviour", "count": 5, "role": "branch" },
+    { "from": "read", "to": "ticket", "label": "bigger or riskier", "count": 2, "role": "error" },
+    { "from": "test", "to": "change", "label": "red for the right reason", "count": 13, "role": "main" },
+    { "from": "change", "to": "verify", "label": "run", "count": 28, "role": "main" },
+    { "from": "verify", "to": "change", "label": "red: fix", "count": 7, "role": "return" },
+    { "from": "verify", "to": "review", "label": "green", "count": 21, "role": "main" },
+    { "from": "review", "to": "change", "label": "real findings", "count": 3, "role": "return" },
+    { "from": "review", "to": "report", "label": "clean", "count": 18, "role": "main" },
+    { "from": "report", "to": "log", "label": "", "count": 18, "role": "main" }
+  ]
+}
