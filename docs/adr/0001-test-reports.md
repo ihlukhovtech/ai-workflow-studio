@@ -15,6 +15,7 @@ Status: accepted · Date: 2026-12-09 · Task: AIW-27 (used by AIW-11)
 3. **Coverage:** JaCoCo XML and HTML. A signal, not a gate.
 4. **Mutation score:** PIT in a separate, non-blocking job after the first module. No threshold until 2027-01-09; then set `mutationThreshold` from one month of data in a new ADR ([PIT Maven](https://pitest.org/quickstart/maven/)).
 5. **Test protection:** a required CI check runs `scripts/tamper_check.py` on the PR diff; a hard signal fails it unless the owner adds the `tests-approved` label. Locally, `.claude/settings.json` asks before an existing test changes and denies the agent `gh pr merge/edit/review`, `gh label`, and edits to `.github/**`, `.claude/**`, `scripts/tamper_check.py`.
+   Amended 2026-12-11 (AIW-31): the agent may edit `.github/**`. Hand-pasting every CI change was slow, and the risk is small: `tamper-check` is a required check, so a PR that removes it cannot merge, and its script comes from the base commit. Instead: `tamper-check` lists changed CI files as a warning in the PR summary, and the owner reviews `git log -p -- .github/` every two weeks (reminder R22). Edits to `.claude/**` and `scripts/tamper_check.py` stay denied.
 6. **Branch protection on `main`:** required checks, no bypass ("Do not allow bypassing the above settings").
 
 ## Rejected

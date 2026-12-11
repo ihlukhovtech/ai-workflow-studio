@@ -1,0 +1,106 @@
+// Generated from src/workflow/do.json by scripts/generate.ts. Do not edit.
+specification {
+  element step
+  element check
+  element gate
+  element external
+}
+
+model {
+  task = external 'Task' {
+    description '20 tasks'
+    style {
+      color gray
+      shape person
+    }
+  }
+  read = step '1. Read code, 3-line plan' {
+    description '20 runs · 4 min avg'
+    style {
+      color primary
+    }
+  }
+  waitOk = gate 'Wait for ok' {
+    description '6 runs · 9 min avg'
+    style {
+      color amber
+      shape storage
+    }
+  }
+  test = step '2. Failing test' {
+    description '13 runs · 6 min avg'
+    style {
+      color primary
+    }
+  }
+  change = step '3. Smallest change' {
+    description '28 runs · 7 min avg'
+    style {
+      color primary
+    }
+  }
+  verify = check '4. verify.sh' {
+    description '28 runs · 3 min avg'
+    style {
+      color green
+    }
+  }
+  review = check '5. /code-review low' {
+    description '21 runs · 2 min avg'
+    style {
+      color green
+    }
+  }
+  report = step '6. Stop before commit, report' {
+    description '18 runs · 1 min avg'
+    style {
+      color primary
+    }
+  }
+  log = step '7. Row in LOG.md' {
+    description '18 runs · 1 min avg'
+    style {
+      color primary
+    }
+  }
+  ticket = external 'Bigger task: /ticket-*' {
+    description '2 tasks'
+    style {
+      color gray
+      shape person
+    }
+  }
+  task -> read 'start (20)'
+  read -> waitOk 'tests to change or risky (6)'
+  waitOk -> test 'ok (6)'
+  read -> test 'behaviour changes (7)'
+  read -> change 'same behaviour (5)'
+  read -> ticket 'bigger or riskier (2)' {
+    style {
+      line dashed
+    }
+  }
+  test -> change 'red for the right reason (13)'
+  change -> verify 'run (28)'
+  verify -> change 'red: fix (7)' {
+    style {
+      line dashed
+    }
+  }
+  verify -> review 'green (21)'
+  review -> change 'real findings (3)' {
+    style {
+      line dashed
+    }
+  }
+  review -> report 'clean (18)'
+  report -> log '18'
+}
+
+views {
+  view do {
+    title '/do — light lane for small tasks'
+    include *
+    autoLayout TopBottom
+  }
+}
