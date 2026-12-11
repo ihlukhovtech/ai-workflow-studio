@@ -1,0 +1,5 @@
+"DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
+"","86","sameVersionIsEnough()","","2026-12-11","passed","2026-12-11","","dev.aiw.studio.health.VersionTest","dev.aiw.studio.health.VersionTest","sameVersionIsEnough"
+"","1","olderMinorIsNotEnough()","","2026-12-11","passed","2026-12-11","","dev.aiw.studio.health.VersionTest","dev.aiw.studio.health.VersionTest","olderMinorIsNotEnough"
+"","566","contextLoads()","","2026-12-11","passed","2026-12-11","","dev.aiw.studio.StudioApplicationTests","dev.aiw.studio.StudioApplicationTests","contextLoads"
+"","2","newerMajorIsEnough()","","2026-12-11","passed","2026-12-11","","dev.aiw.studio.health.VersionTest","dev.aiw.studio.health.VersionTest","newerMajorIsEnough"
