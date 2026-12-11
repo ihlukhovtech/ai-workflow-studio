@@ -31,7 +31,7 @@ Also compared in an offline page (not in this repo): React Flow 13.1.0, 0.54 MB,
 
 ## Checks before "accepted"
 - Archify click through the iframe in the browser.
-- LikeC4 with live data against React Flow, on real numbers from PostgreSQL (Jira task linked to AIW-33). If LikeC4 needs a rebuild per data change, move to option 3.
+- LikeC4 with live data against React Flow, on real numbers from PostgreSQL (AIW-38, after AIW-33). If LikeC4 needs a rebuild per data change, move to option 3.
 
 ## Consequences
 - The studio needs Node 26 in CI for `ui/` (a `ui` job; `.github/**` is edited by the owner).
