@@ -4,11 +4,11 @@ Rules for agents and people. `CLAUDE.md` only points here.
 
 ## Project
 A graph of my own AI workflows: which steps run, what they cost, why they exist.
-Status: no code yet. First task: AIW-11 (CI on every PR, protected `main`, Docker image).
+Status: CI, a health endpoint and the workflow view (`ui/`) exist. First module with a spec: the JSONL parser.
 Stack (planned): Java 25, Spring Boot 4, Spring AI, `./mvnw`, PostgreSQL + pgvector + Flyway, React + Vite, Testcontainers.
 
 ## Commands
-Build, test and verify commands: TBD in AIW-11. Until then nothing is "done".
+Verify: `./mvnw verify` (Java) and `cd ui && npm test && npm run build` (UI). CI runs both on every PR.
 Once per clone: `git config core.hooksPath .githooks` (secret scan with gitleaks before each commit).
 
 ## Which source wins
@@ -16,9 +16,20 @@ Task spec → this file → `docs/adr/` → `docs/specs/` → code.
 
 ## Docs
 - `docs/specs/README.md` is the map. Every spec is reachable from it by a markdown link.
-- Each spec starts with `Status:` (`as-built` | `plan` | `reference`) and `Checked: <date>`.
+- Each spec starts with `Status:` (`as-built` | `plan` | `reference`) and `Checked: <date>`. A date only, no commit sha: squash merges drop it.
 - A finished plan is removed; what stays true moves into the `as-built` spec of the module.
 - `docs/adr/` is append-only: context → decision → consequences.
+
+## Module specs
+Before you change a file, find its module in `docs/specs/README.md` by the path masks and read that spec.
+In the same PR, update the spec if behaviour changed; follow "What goes into a spec" in `docs/specs/TEMPLATE.md`.
+
+- A spec says what is true now; the ADR says why. Link, do not copy.
+- Checkable statements have IDs with a module prefix: `PARSER-INV-1`. IDs are never reused.
+- A test proves a statement by carrying its ID: `@Tag("PARSER-INV-1")` in JUnit 5. Other languages use the same kind of label (a pytest marker, for example).
+- Every PR description has one line: `spec: updated` or `spec: n/a <reason>`.
+- CI (`spec-check`) fails when: an ID has no test or a tag has no ID; an ID has no passed test in `target/allure-results`; a mask matches no file; a module has no rules file; a rules file's frontmatter does not parse; a spec contains a task number (`AIW-…`); the PR has no `spec:` line. It also reports commits in the module since `Checked`.
+- `.claude/rules/<module>.md` loads the spec in Claude Code only. Other agents rely on the first two lines of this section.
 
 ## Test levels
 From the bottom up. Write each test at the lowest level that still shows the behaviour.
@@ -66,7 +77,7 @@ Checked from CI data; flaky and time thresholds are reviewed after two weeks of 
 ## Done means
 - Every acceptance criterion (`AC1`…, Given/When/Then) has a test, and the test was red first.
 - The verify command is green, with its output shown.
-- The `as-built` spec of each touched module is updated in the same PR.
+- The `as-built` spec of each touched module is updated in the same PR (`spec: updated`), or the PR says why not (`spec: n/a <reason>`).
 
 ## Never
 - Push to `main`, force push, `--no-verify`, `-DskipTests`.
