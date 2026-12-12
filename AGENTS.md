@@ -9,6 +9,7 @@ Stack (planned): Java 25, Spring Boot 4, Spring AI, `./mvnw`, PostgreSQL + pgvec
 
 ## Commands
 Verify: `./mvnw verify` (Java) and `cd ui && npm test && npm run build` (UI). CI runs both on every PR.
+Spec check, after verify: `python3 scripts/spec_check.py`. Its tests: `python3 -m unittest discover -s scripts`.
 Once per clone: `git config core.hooksPath .githooks` (secret scan with gitleaks before each commit).
 
 ## Which source wins
@@ -65,6 +66,7 @@ The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`;
 - The agent cannot edit `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
 - The agent may edit `.github/**`. `tamper-check` lists changed CI files in the PR summary; the owner reviews `git log -p -- .github/` every two weeks (ADR 0001).
 - CI runs `scripts/tamper_check.py` on the PR diff. A hard signal fails the PR. Only the owner's `tests-approved` label lets it through.
+- `scripts/spec_check.py` is owner-owned like `tamper_check.py`: the agent does not change it unless the owner asks. CI runs it from the base commit, so a PR cannot weaken its own check.
 - These local rules do not bind an agent outside this machine: GitHub cannot tell the agent from the owner. CI is the backstop.
 
 ## Reliability targets
