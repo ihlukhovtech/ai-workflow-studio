@@ -4,11 +4,12 @@ Rules for agents and people. `CLAUDE.md` only points here.
 
 ## Project
 A graph of my own AI workflows: which steps run, what they cost, why they exist.
-Status: no code yet. First task: AIW-11 (CI on every PR, protected `main`, Docker image).
+Status: CI, a health endpoint and the workflow view (`ui/`) exist. First module with a spec: the JSONL parser.
 Stack (planned): Java 25, Spring Boot 4, Spring AI, `./mvnw`, PostgreSQL + pgvector + Flyway, React + Vite, Testcontainers.
 
 ## Commands
-Build, test and verify commands: TBD in AIW-11. Until then nothing is "done".
+Verify: `./mvnw verify` (Java) and `cd ui && npm test && npm run build` (UI). CI runs both on every PR.
+Spec check, after verify: `python3 scripts/spec_check.py`. Its tests: `python3 -m unittest discover -s scripts`.
 Once per clone: `git config core.hooksPath .githooks` (secret scan with gitleaks before each commit).
 
 ## Which source wins
@@ -16,9 +17,21 @@ Task spec → this file → `docs/adr/` → `docs/specs/` → code.
 
 ## Docs
 - `docs/specs/README.md` is the map. Every spec is reachable from it by a markdown link.
-- Each spec starts with `Status:` (`as-built` | `plan` | `reference`) and `Checked: <date>`.
+- Each spec starts with `Status:` (`as-built` | `plan` | `reference`) and `Checked: <date>`. A date only, no commit sha: squash merges drop it.
 - A finished plan is removed; what stays true moves into the `as-built` spec of the module.
 - `docs/adr/` is append-only: context → decision → consequences.
+
+## Module specs
+Before you change a file, find its module in `docs/specs/README.md` by the path masks and read that spec.
+In the same PR, update the spec if behaviour changed; follow "What goes into a spec" in `docs/specs/TEMPLATE.md`.
+
+- A spec says what is true now; the ADR says why. Link, do not copy.
+- Checkable statements have IDs with a module prefix: `PARSER-INV-1`, `JSONL-PARSER-INV-1`. Capital letters, digits and dashes; the number has no leading zero. IDs are never reused.
+- A test proves a statement by carrying its ID: `@Tag("PARSER-INV-1")` in JUnit 5. Only Java modules for now, and only a literal string: `spec-check` does not see a constant or `@Tag(value = …)`.
+- `spec-check` sees only files known to git: run `git add` on new files before a local check.
+- Every PR description has one line: `spec: updated` or `spec: n/a <reason>`.
+- CI (`spec-check`) fails when: an ID has no test or a tag has no ID; an ID is malformed; a spec has no row in the map (`plan` and `reference` need none); `target/` is committed; an ID has no passed test in `target/allure-results`; a mask matches no file; a module has no rules file; a rules file's frontmatter does not parse; a spec contains a task number (`AIW-…`); the PR has no `spec:` line. It also reports commits in the module since `Checked`.
+- `.claude/rules/<module>.md` loads the spec in Claude Code only. Other agents rely on the first two lines of this section.
 
 ## Test levels
 From the bottom up. Write each test at the lowest level that still shows the behaviour.
@@ -54,6 +67,7 @@ The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`;
 - The agent cannot edit `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
 - The agent may edit `.github/**`. `tamper-check` lists changed CI files in the PR summary; the owner reviews `git log -p -- .github/` every two weeks (ADR 0001).
 - CI runs `scripts/tamper_check.py` on the PR diff. A hard signal fails the PR. Only the owner's `tests-approved` label lets it through.
+- `scripts/spec_check.py` is owner-owned like `tamper_check.py`: the agent does not change it unless the owner asks. CI runs it from the base commit, so editing the script in a PR does not change that PR's check. Editing `.github/**` or the build can: `tamper-check` lists changed CI files, the owner reviews them.
 - These local rules do not bind an agent outside this machine: GitHub cannot tell the agent from the owner. CI is the backstop.
 
 ## Reliability targets
@@ -66,7 +80,7 @@ Checked from CI data; flaky and time thresholds are reviewed after two weeks of 
 ## Done means
 - Every acceptance criterion (`AC1`…, Given/When/Then) has a test, and the test was red first.
 - The verify command is green, with its output shown.
-- The `as-built` spec of each touched module is updated in the same PR.
+- The `as-built` spec of each touched module is updated in the same PR (`spec: updated`), or the PR says why not (`spec: n/a <reason>`).
 
 ## Never
 - Push to `main`, force push, `--no-verify`, `-DskipTests`.

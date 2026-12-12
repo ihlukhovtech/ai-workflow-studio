@@ -178,3 +178,51 @@ jobs:
             exit 0
           fi
           exit "$code"
+
+  # Tests of spec_check.py. A separate job: code from the PR must not run next to the check itself.
+  spec-check-tests:
+    name: spec-check-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s scripts
+
+  # Specs, test tags and test results agree (AGENTS.md, "Module specs").
+  spec-check:
+    name: spec-check
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read   # the current PR description
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0    # the base commit, and commit counts since `Checked`
+      - uses: actions/download-artifact@v7
+        with:
+          name: test-reports
+          path: target      # upload-artifact drops the common "target/" prefix
+      - name: Check specs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # On a PR the script comes from the base commit: editing the script does not change its own check.
+          # This file does come from the PR; tamper-check lists such changes for the owner.
+          # The PR that adds the script has none in base: then the PR version runs.
+          script=scripts/spec_check.py
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$script" 2>/dev/null; then
+            git show "$BASE:$script" > "$RUNNER_TEMP/spec_check.py"
+            script="$RUNNER_TEMP/spec_check.py"
+          fi
+          # Read now, not from the event: "Re-run" then sees an edited description.
+          if [ -n "$PR" ]; then
+            PR_BODY="$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+            export PR_BODY
+          fi
+          # -I: do not import modules from the script's folder or PYTHONPATH.
+          python3 -I "$script"

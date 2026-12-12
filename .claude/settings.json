@@ -3,6 +3,7 @@
     "deny": [
       "Edit(**/.claude/**)",
       "Edit(**/scripts/tamper_check.py)",
+      "Edit(**/scripts/spec_check.py)",
       "Bash(gh pr merge:*)",
       "Bash(gh pr edit:*)",
       "Bash(gh pr review:*)",
