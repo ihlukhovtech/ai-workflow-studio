@@ -26,10 +26,11 @@ Before you change a file, find its module in `docs/specs/README.md` by the path 
 In the same PR, update the spec if behaviour changed; follow "What goes into a spec" in `docs/specs/TEMPLATE.md`.
 
 - A spec says what is true now; the ADR says why. Link, do not copy.
-- Checkable statements have IDs with a module prefix: `PARSER-INV-1`. IDs are never reused.
-- A test proves a statement by carrying its ID: `@Tag("PARSER-INV-1")` in JUnit 5. Other languages use the same kind of label (a pytest marker, for example).
+- Checkable statements have IDs with a module prefix: `PARSER-INV-1`, `JSONL-PARSER-INV-1`. Capital letters, digits and dashes; the number has no leading zero. IDs are never reused.
+- A test proves a statement by carrying its ID: `@Tag("PARSER-INV-1")` in JUnit 5. Only Java modules for now, and only a literal string: `spec-check` does not see a constant or `@Tag(value = …)`.
+- `spec-check` sees only files known to git: run `git add` on new files before a local check.
 - Every PR description has one line: `spec: updated` or `spec: n/a <reason>`.
-- CI (`spec-check`) fails when: an ID has no test or a tag has no ID; an ID has no passed test in `target/allure-results`; a mask matches no file; a module has no rules file; a rules file's frontmatter does not parse; a spec contains a task number (`AIW-…`); the PR has no `spec:` line. It also reports commits in the module since `Checked`.
+- CI (`spec-check`) fails when: an ID has no test or a tag has no ID; an ID is malformed; a spec has no row in the map (`plan` and `reference` need none); `target/` is committed; an ID has no passed test in `target/allure-results`; a mask matches no file; a module has no rules file; a rules file's frontmatter does not parse; a spec contains a task number (`AIW-…`); the PR has no `spec:` line. It also reports commits in the module since `Checked`.
 - `.claude/rules/<module>.md` loads the spec in Claude Code only. Other agents rely on the first two lines of this section.
 
 ## Test levels
@@ -66,7 +67,7 @@ The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`;
 - The agent cannot edit `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
 - The agent may edit `.github/**`. `tamper-check` lists changed CI files in the PR summary; the owner reviews `git log -p -- .github/` every two weeks (ADR 0001).
 - CI runs `scripts/tamper_check.py` on the PR diff. A hard signal fails the PR. Only the owner's `tests-approved` label lets it through.
-- `scripts/spec_check.py` is owner-owned like `tamper_check.py`: the agent does not change it unless the owner asks. CI runs it from the base commit, so a PR cannot weaken its own check.
+- `scripts/spec_check.py` is owner-owned like `tamper_check.py`: the agent does not change it unless the owner asks. CI runs it from the base commit, so editing the script in a PR does not change that PR's check. Editing `.github/**` or the build can: `tamper-check` lists changed CI files, the owner reviews them.
 - These local rules do not bind an agent outside this machine: GitHub cannot tell the agent from the owner. CI is the backstop.
 
 ## Reliability targets

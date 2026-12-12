@@ -1,12 +1,18 @@
 """Tests for spec_check.py. Run: python3 -m unittest discover -s scripts"""
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+import spec_check
 from spec_check import (Module, check_all, check_ids_and_tags, check_passed, check_pr_body,
                         check_task_numbers, git, live_ids, parse_map, parse_rules_paths,
                         passed_tags, tag_ids)
+
+SCRIPT = Path(spec_check.__file__).resolve()
 
 MAP_HEADER = """# Spec map
 
@@ -41,7 +47,8 @@ class MapTest(unittest.TestCase):
     def test_broken_map_fails(self):
         for text in ["# Spec map\n",                                  # no table
                      MAP_HEADER + "| [p](p.md) | p |\n",              # too few columns
-                     MAP_HEADER + "| parser | p | `a` | `b` | c |\n"]:  # no link
+                     MAP_HEADER + "| parser | p | `a` | `b` | c |\n",  # no link
+                     MAP_HEADER + "\n" + PARSER_ROW]:                 # a row cut off by an empty line
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse_map(text)
 
@@ -50,6 +57,29 @@ class IdTest(unittest.TestCase):
     def test_removed_id_is_not_live(self):
         spec = "- `PARSER-INV-1` - ok.\n- ~~PARSER-INV-3~~ removed.\n- ~~`PARSER-INV-4`~~ removed.\n"
         self.assertEqual({"PARSER-INV-1"}, live_ids(spec))
+
+    def test_prefix_with_digits_and_dashes(self):
+        ids = {"JSONL-PARSER-INV-1", "S3-INV-1"}
+        self.assertEqual(ids, live_ids("- `JSONL-PARSER-INV-1` - x.\n- `S3-INV-1` - y.\n"))
+        self.assertEqual(ids, tag_ids('@Tag("JSONL-PARSER-INV-1") @Tag("S3-INV-1")'))
+
+    def test_malformed_ids_are_found(self):
+        for text in ["PARSER-INV-1a", "PARSER-INV1", "PARSER_INV_1", "parser-inv-1", "PARSER-INV-01"]:
+            with self.subTest(text=text):
+                self.assertEqual([text], spec_check.malformed_ids(f"- `{text}` - x.\n"))
+                self.assertEqual(set(), live_ids(f"- `{text}` - x.\n"))
+
+    def test_normal_text_is_not_a_malformed_id(self):
+        text = "`PARSER-INV-1`, ~~PARSER-INV-2~~, a REST-API, see [ADR](../adr/0002-rest-api-2.md)."
+        self.assertEqual([], spec_check.malformed_ids(text))
+
+    def test_comment_does_not_hide_or_add_ids(self):
+        spec = "<!--\n~~PARSER-INV-3~~ removed: <reason>, PARSER-INV-8\n-->\n- `PARSER-INV-3` - x.\n"
+        self.assertEqual({"PARSER-INV-3"}, live_ids(spec))
+
+    def test_unclosed_comment_fails(self):
+        with self.assertRaises(ValueError):
+            live_ids("<!-- note\n- `PARSER-INV-3` - x.\n")
 
     def test_only_id_like_tags_are_taken(self):
         self.assertEqual({"PARSER-INV-1"}, tag_ids('@Tag("slow") @Tag("PARSER-INV-1")'))
@@ -165,6 +195,71 @@ class RepoTest(unittest.TestCase):
 
     def test_no_pr_body_is_not_an_error(self):
         self.assertEqual([], self.check(pr_body=None)[0])
+
+    # Each rule must also be wired into check_all, not only work on its own.
+
+    def test_id_without_test_is_reported(self):
+        self.write("docs/specs/parser.md", SPEC + "- `PARSER-INV-2` - y.\n")
+        self.assertEqual(["PARSER-INV-2: no test with this @Tag"], self.check()[0])
+
+    def test_tag_without_id_is_reported(self):
+        self.write("src/test/ParserTest.java", '@Tag("PARSER-INV-1") @Tag("PARSER-INV-9")\n')
+        self.assertEqual(["PARSER-INV-9: @Tag has no live ID in any spec"], self.check()[0])
+
+    def test_malformed_id_and_tag_are_reported(self):
+        self.write("docs/specs/parser.md", SPEC + "- `PARSER-INV-2a` - y.\n")
+        self.write("src/test/ParserTest.java", '@Tag("PARSER-INV-1") @Tag("PARSER-INV3")\n')
+        self.assertEqual(["parser: malformed @Tag ID in src/test/ParserTest.java: PARSER-INV3",
+                          "parser: malformed ID in the spec: PARSER-INV-2a"], self.check()[0])
+
+    def test_task_number_is_reported(self):
+        self.write("docs/specs/parser.md", SPEC + "Done in AIW-33.\n")
+        self.assertEqual(["parser: task number in the spec: AIW-33"], self.check()[0])
+
+    def test_missing_spec_line_is_reported(self):
+        self.assertEqual(["PR description: expected one 'spec:' line, found 0"], self.check(pr_body="")[0])
+
+    def test_missing_spec_file_is_reported(self):
+        (self.root / "docs/specs/parser.md").unlink()
+        self.assertIn("parser: spec file not found: docs/specs/parser.md", self.check()[0])
+
+    def test_spec_without_map_row(self):
+        self.write("docs/specs/README.md", MAP_HEADER)
+        self.assertEqual(["docs/specs/parser.md: no row in the map"], self.check()[0])
+
+    def test_plan_reference_and_template_need_no_map_row(self):
+        self.write("docs/specs/next.md", "# Next\n\nStatus: plan · Checked: 2020-01-01\n")
+        self.write("docs/specs/terms.md", "# Terms\n\nStatus: reference · Checked: 2020-01-01\n")
+        self.write("docs/specs/TEMPLATE.md", SPEC)
+        git(self.root, "add", "docs")
+        self.assertEqual([], self.check()[0])
+
+    def test_committed_build_output(self):
+        git(self.root, "add", "-f", "target")
+        self.assertEqual(["target/ is committed, its test results cannot be trusted: "
+                          "target/allure-results/1-result.json"], self.check()[0])
+
+    def run_script(self, pr_body="spec: updated"):
+        """Run the script as CI does: own process, isolated mode."""
+        env = {key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"}
+        return subprocess.run([sys.executable, "-I", str(SCRIPT)], cwd=self.root, env=env | {"PR_BODY": pr_body},
+                              stdout=subprocess.PIPE, encoding="utf-8")
+
+    def test_exit_code_green(self):
+        done = self.run_script()
+        self.assertEqual(0, done.returncode, done.stdout)
+        self.assertIn("specs, tests and map agree", done.stdout)
+
+    def test_exit_code_on_error(self):
+        done = self.run_script(pr_body="")
+        self.assertEqual(1, done.returncode)
+        self.assertIn("expected one 'spec:' line", done.stdout)
+
+    def test_exit_code_on_broken_map(self):
+        self.write("docs/specs/README.md", "# Spec map\n")
+        done = self.run_script()
+        self.assertEqual(1, done.returncode)
+        self.assertIn("table not found", done.stdout)
 
 
 if __name__ == "__main__":

@@ -15,11 +15,18 @@ from pathlib import Path
 
 MAP_FILE = "docs/specs/README.md"
 
-# A statement ID: PARSER-INV-1, PARSER-API-2, PARSER-ERR-3.
-ID = r"[A-Z]+-(?:INV|API|ERR)-\d+"
+SPECS_DIR = "docs/specs"
+NOT_SPECS = {MAP_FILE, f"{SPECS_DIR}/TEMPLATE.md"}
+
+# A statement ID: PARSER-INV-1, S3-API-2, JSONL-PARSER-ERR-3. Never a part of a longer word.
+ID = r"(?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-(?:INV|API|ERR)-[1-9]\d*(?![\w-])"
 ID_RE = re.compile(ID)
+# Looks like an ID, maybe with a typo: PARSER-INV-1a, PARSER-INV1, parser_inv_1.
+ID_LIKE_RE = re.compile(r"(?<![\w-])\w[\w-]*[-_](?:INV|API|ERR)[-_]?\d[\w-]*", re.IGNORECASE)
 REMOVED_ID_RE = re.compile(rf"~~`?({ID})`?~~")  # ~~PARSER-INV-3~~, with or without backticks
-TAG_RE = re.compile(rf'@Tag\(\s*"({ID})"\s*\)')
+TAG_RE = re.compile(r'@Tag\(\s*"([^"]*)"\s*\)')  # any tag, literal value only
+COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+NO_ROW_STATUS_RE = re.compile(r"^Status:\s*(?:plan|reference)\b", re.MULTILINE)
 TASK_NUMBER_RE = re.compile(r"AIW-\d+")
 BACKTICKED_RE = re.compile(r"`([^`]+)`")
 LINK_TARGET_RE = re.compile(r"\]\(([^)]+)\)")
@@ -71,10 +78,13 @@ def parse_map(map_text):
         # Fail loudly: otherwise nothing is checked and CI stays green.
         raise ValueError(f"map: table not found in {MAP_FILE}")
 
-    modules = []
+    modules, ended = [], False
     for line in lines[header + 1:]:
         if not line.startswith("|"):
-            break  # end of the table
+            ended = True
+            continue
+        if ended:  # an empty line above cuts the row off the table: do not skip it silently
+            raise ValueError(f"map: row outside the table: {line}")
         if set(line) <= set("|-: "):
             continue  # the |---|---| row
         modules.append(parse_row(line))
@@ -92,21 +102,47 @@ def parse_row(line):
         raise ValueError(f"map: no link to the spec: {line}")
     return Module(
         name=name,
-        spec_path=f"docs/specs/{link[1]}",  # the link starts from docs/specs
+        spec_path=f"{SPECS_DIR}/{link[1]}",  # the link starts from docs/specs
         code_masks=BACKTICKED_RE.findall(code),
         test_masks=BACKTICKED_RE.findall(tests),
         rules_path=rules.strip("`"),
     )
 
 
+def check_specs_in_map(root, modules):
+    """Every spec has a row, or nothing in it is checked. Plans and references need none."""
+    in_map = {module.spec_path for module in modules}
+    return [f"{name}: no row in the map"
+            for name in files_by_mask(root, f"{SPECS_DIR}/**/*.md")
+            if name not in in_map | NOT_SPECS and not NO_ROW_STATUS_RE.search(read(root / name))]
+
+
 # --- checks 1-3: IDs, tags, passed tests -----------------------------------
 
+def without_comments(spec_text):
+    text = COMMENT_RE.sub("", spec_text)
+    if "<!--" in text:  # GitHub hides everything after it
+        raise ValueError("a spec has a comment without -->")
+    return text
+
+
 def live_ids(spec_text):
-    return set(ID_RE.findall(spec_text)) - set(REMOVED_ID_RE.findall(spec_text))
+    text = without_comments(spec_text)
+    return set(ID_RE.findall(text)) - set(REMOVED_ID_RE.findall(text))
 
 
 def tag_ids(test_text):
-    return set(TAG_RE.findall(test_text))
+    return {tag for tag in TAG_RE.findall(test_text) if ID_RE.fullmatch(tag)}
+
+
+def malformed_ids(text):
+    """Words that look like an ID but are not one. Link targets are file names, not IDs."""
+    words = ID_LIKE_RE.findall(LINK_TARGET_RE.sub("]", text))
+    return sorted({word for word in words if not ID_RE.fullmatch(word)})
+
+
+def malformed_tags(test_text):
+    return malformed_ids("\n".join(TAG_RE.findall(test_text)))
 
 
 def check_ids_and_tags(spec_ids, test_ids):
@@ -133,6 +169,14 @@ def read_passed_tags(results_dir):
 def check_passed(spec_ids, test_ids, passed_ids):
     # IDs without any test are already reported by check_ids_and_tags.
     return [f"{i}: no passed test in allure-results" for i in sorted((spec_ids & test_ids) - passed_ids)]
+
+
+def check_no_committed_results(root):
+    """Results must come from this build. A committed target/ could bring its own 'passed'."""
+    files = files_by_mask(root, "target") + files_by_mask(root, "target/**")
+    if files:
+        return [f"target/ is committed, its test results cannot be trusted: {files[0]}"]
+    return []
 
 
 # --- checks 4-7: masks, rules file, task numbers, PR description -----------
@@ -230,15 +274,20 @@ def check_all(root, results_dir, pr_body=None):
     """Return (errors, info)."""
     errors, info = [], []
     spec_ids, test_ids = set(), set()
+    modules = parse_map(read(root / MAP_FILE))
+    errors += check_specs_in_map(root, modules)
+    errors += check_no_committed_results(root)
 
-    for module in parse_map(read(root / MAP_FILE)):
+    for module in modules:
         errors += check_masks(root, module)
         errors += check_rules(root, module)
 
         # IDs and tags are collected over all modules and compared once, after the loop.
         for mask in module.test_masks:
             for name in files_by_mask(root, mask):
-                test_ids |= tag_ids(read(root / name))
+                test_text = read(root / name)
+                test_ids |= tag_ids(test_text)
+                errors += [f"{module.name}: malformed @Tag ID in {name}: {tag}" for tag in malformed_tags(test_text)]
 
         spec_file = root / module.spec_path
         if not spec_file.is_file():
@@ -246,6 +295,8 @@ def check_all(root, results_dir, pr_body=None):
             continue
         spec_text = read(spec_file)
         spec_ids |= live_ids(spec_text)
+        errors += [f"{module.name}: malformed ID in the spec: {word}"
+                   for word in malformed_ids(without_comments(spec_text))]
         errors += check_task_numbers(module, spec_text)
         info.append(commits_since_checked(root, module, spec_text))
 

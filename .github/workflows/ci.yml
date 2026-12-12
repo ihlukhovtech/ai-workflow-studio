@@ -179,6 +179,15 @@ jobs:
           fi
           exit "$code"
 
+  # Tests of spec_check.py. A separate job: code from the PR must not run next to the check itself.
+  spec-check-tests:
+    name: spec-check-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s scripts
+
   # Specs, test tags and test results agree (AGENTS.md, "Module specs").
   spec-check:
     name: spec-check
@@ -196,15 +205,14 @@ jobs:
         with:
           name: test-reports
           path: target      # upload-artifact drops the common "target/" prefix
-      - name: Test the script
-        run: python3 -m unittest discover -s scripts
       - name: Check specs
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           PR: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          # On a PR the script comes from the base commit, so a PR cannot weaken its own check.
+          # On a PR the script comes from the base commit: editing the script does not change its own check.
+          # This file does come from the PR; tamper-check lists such changes for the owner.
           # The PR that adds the script has none in base: then the PR version runs.
           script=scripts/spec_check.py
           if [ -n "$BASE" ] && git cat-file -e "$BASE:$script" 2>/dev/null; then
@@ -216,4 +224,5 @@ jobs:
             PR_BODY="$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
             export PR_BODY
           fi
-          python3 "$script"
+          # -I: do not import modules from the script's folder or PYTHONPATH.
+          python3 -I "$script"
