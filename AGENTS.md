@@ -49,6 +49,12 @@ The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`;
 | Docs | — | Links work, spec map updated | — |
 | CI, build | — | PR green. CI file changes show as a warning in the PR summary | — |
 
+## Task key
+Every PR belongs to a Jira task. Jira links code to the task by the key.
+- PR title starts with the key: `AIW-28 Short summary`. CI (`pr-title`) fails without it.
+- Branch name carries the key: `feature/AIW-28-short-name`.
+- No task for the change? Ask the owner before opening the PR.
+
 ## Protected tests
 - A change to an existing test asks the owner first (`.claude/hooks/protect-tests.py`). New test files are free.
 - The agent cannot edit `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).

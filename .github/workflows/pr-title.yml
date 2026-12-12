@@ -1,0 +1,23 @@
+name: PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the Jira task key
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ ! "$TITLE" =~ ^AIW-[0-9]+[[:space:]] ]]; then
+            echo "::error::PR title must start with the Jira task key, for example: AIW-28 Short summary"
+            exit 1
+          fi
