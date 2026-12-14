@@ -54,7 +54,9 @@ public class LineParser {
                     node.path("isSidechain").asBoolean(false),
                     text(node, "agentId"),
                     text(node, "version"),
-                    skill), unknownTag(type, content, skill));
+                    skill,
+                    skillCallId(type, content),
+                    failedCallId(type, content)), unknownTag(type, content, skill));
         } catch (IllegalArgumentException | DateTimeException e) {
             // The reason must not quote the value: logs hold private text.
             return new ParsedLine.Malformed("bad or missing field in a line of type " + type);
@@ -70,9 +72,34 @@ public class LineParser {
             }
             return null;
         }
+        JsonNode call = skillToolCall(content);
+        return call == null ? null : new SkillCall(required(call.path("input"), "skill"), Trigger.MODEL);
+    }
+
+    /** A call without an id could never be matched with its failure, so it is reported as malformed. */
+    private static String skillCallId(String type, JsonNode content) {
+        JsonNode call = type.equals("assistant") ? skillToolCall(content) : null;
+        return call == null ? null : required(call, "id");
+    }
+
+    /** Claude Code writes one block per line, so the first match is the only one. */
+    private static JsonNode skillToolCall(JsonNode content) {
         for (JsonNode block : content) {
             if ("tool_use".equals(text(block, "type")) && "Skill".equals(text(block, "name"))) {
-                return new SkillCall(required(block.path("input"), "skill"), Trigger.MODEL);
+                return block;
+            }
+        }
+        return null;
+    }
+
+    /** The line does not name the tool, so failures of every tool are kept; SQL picks those of skills. */
+    private static String failedCallId(String type, JsonNode content) {
+        if (!type.equals("user")) {
+            return null;
+        }
+        for (JsonNode block : content) {
+            if ("tool_result".equals(text(block, "type")) && block.path("is_error").asBoolean(false)) {
+                return text(block, "tool_use_id");
             }
         }
         return null;
