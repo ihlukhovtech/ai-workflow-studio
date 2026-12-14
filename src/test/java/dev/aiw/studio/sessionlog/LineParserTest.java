@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import dev.aiw.studio.sessionlog.SessionEvent.SkillCall;
 import dev.aiw.studio.sessionlog.SessionEvent.Trigger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -44,6 +45,7 @@ class LineParserTest {
     }
 
     @Test
+    @Tag("PARSER-INV-3")
     void builtInCommandIsNotASkill() {
         assertThat(event(builtInCommand(1, "model")).skill()).isNull();
     }
@@ -54,6 +56,7 @@ class LineParserTest {
             "[{\"type\":\"tool_result\",\"content\":\"<command-message>demo</command-message><command-name>/demo</command-name>\"}]",
             "[{\"type\":\"text\",\"text\":\"<command-message>demo</command-message><command-name>/demo</command-name>\"}]",
             "\"look: <command-message>demo</command-message><command-name>/demo</command-name>\""})
+    @Tag("PARSER-INV-2")
     void copyOfACommandTagIsNotACall(String content) {
         assertThat(event(line(1, "user", content)).skill()).isNull();
     }
@@ -74,11 +77,13 @@ class LineParserTest {
             "", "{\"type\":\"user\",\"uu", "[]", "42", "{}",
             "{\"type\":\"user\"}",
             "{\"type\":\"user\",\"uuid\":\"not-a-uuid\"}"})
+    @Tag("PARSER-ERR-1")
     void brokenLineIsReportedNotThrown(String line) {
         assertThat(parser.parse(line)).isInstanceOf(ParsedLine.Malformed.class);
     }
 
     @Test
+    @Tag("PARSER-ERR-2")
     void malformedReasonDoesNotQuoteTheLine() {
         assertThat(parser.parse("{\"type\":\"user\",\"uuid\":\"private text\"}").toString())
                 .doesNotContain("private text");

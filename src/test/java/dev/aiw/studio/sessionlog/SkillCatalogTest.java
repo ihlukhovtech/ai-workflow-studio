@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import dev.aiw.studio.PostgresTestConfig;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -25,6 +26,7 @@ class SkillCatalogTest {
     @Autowired JdbcClient jdbc;
 
     @Test
+    @Tag("PARSER-API-1")
     void oneRowPerSkillWithCallsByCallerAndTheLastCall() {
         save(skillCommand(1, "art"),
                 skillTool(2, "art").replace("2026-01-02", "2026-01-05"),

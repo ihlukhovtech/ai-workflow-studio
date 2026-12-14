@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.Map;
 
 import dev.aiw.studio.PostgresTestConfig;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,7 @@ class SessionLogLoaderTest {
 
     /** A resumed session may copy old lines into a new file. */
     @Test
+    @Tag("PARSER-INV-1")
     void sameLineInTwoFilesIsOneRow() throws IOException {
         write("p/a.jsonl", skillCommand(1, "demo"));
         write("p/b.jsonl", skillCommand(1, "demo"));
@@ -70,6 +72,7 @@ class SessionLogLoaderTest {
 
     /** Pre-mortem 3: Claude Code may be writing the file right now. The cut is inside a two-byte letter. */
     @Test
+    @Tag("PARSER-ERR-4")
     void lineCutInTheMiddleIsLoadedByTheNextRun() throws IOException {
         String last = line(2, "user", "\"é\"");
         byte[] whole = (line(1, "user", "\"hi\"") + "\n" + last + "\n").getBytes(StandardCharsets.UTF_8);
@@ -89,6 +92,7 @@ class SessionLogLoaderTest {
     }
 
     @Test
+    @Tag("PARSER-INV-4")
     void everyLineIsCountedOnce() throws IOException {
         write("p/a.jsonl", line(1, "user", "\"hi\""), "broken", "{\"type\":\"mode\"}", "{\"type\":\"mode\"}",
                 "{\"type\":\"new-type\"}", line(1, "user", "\"hi\""));
@@ -104,6 +108,7 @@ class SessionLogLoaderTest {
 
     /** Pre-mortem 2: if Claude Code renames the command tag, the report must show it. */
     @Test
+    @Tag("PARSER-ERR-3")
     void reportsMessagesThatStartWithAnUnknownTag() throws IOException {
         write("p/a.jsonl",
                 line(1, "user", "\"<skill-call>demo</skill-call>\""),

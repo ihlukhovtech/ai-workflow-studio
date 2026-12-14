@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import dev.aiw.studio.PostgresTestConfig;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -25,6 +26,7 @@ class SkillFailureTest {
     @Autowired JdbcClient jdbc;
 
     @Test
+    @Tag("PARSER-API-2")
     void failedCallIsCountedSeparatelyAndStaysInCalls() {
         save(skillTool(1, "art"), result(2, "toolu_1", true),
                 skillTool(3, "art"), result(4, "toolu_3", false),
