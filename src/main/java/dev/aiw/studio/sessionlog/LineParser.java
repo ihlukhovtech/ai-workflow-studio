@@ -2,6 +2,7 @@ package dev.aiw.studio.sessionlog;
 
 import java.time.DateTimeException;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,6 +21,11 @@ public class LineParser {
     /** A skill command starts with this tag; a built-in one (/model, /clear) starts with command-name. */
     private static final String SKILL_COMMAND_START = "<command-message>";
     private static final Pattern COMMAND_NAME = Pattern.compile("<command-name>/?([^<]+)</command-name>");
+    private static final Pattern START_TAG = Pattern.compile("^<([a-z][a-z0-9-]*)");
+    /** Tags Claude Code puts at the start of a user message. Any other one is reported, see {@link #unknownTag}. */
+    private static final Set<String> KNOWN_TAGS = Set.of("command-message", "command-name", "system-reminder",
+            "task-notification", "local-command-caveat", "local-command-stdout", "local-command-stderr",
+            "bash-input", "bash-stdout", "bash-stderr", "artifact-content-authored-by-others");
 
     private final JsonMapper json = new JsonMapper();
 
@@ -38,6 +44,8 @@ public class LineParser {
             return new ParsedLine.Skipped(type);
         }
         try {
+            JsonNode content = node.path("message").path("content");
+            SkillCall skill = skill(type, content);
             return new ParsedLine.Event(new SessionEvent(
                     UUID.fromString(required(node, "uuid")),
                     UUID.fromString(required(node, "sessionId")),
@@ -46,7 +54,7 @@ public class LineParser {
                     node.path("isSidechain").asBoolean(false),
                     text(node, "agentId"),
                     text(node, "version"),
-                    skill(type, node.path("message").path("content"))));
+                    skill), unknownTag(type, content, skill));
         } catch (IllegalArgumentException | DateTimeException e) {
             // The reason must not quote the value: logs hold private text.
             return new ParsedLine.Malformed("bad or missing field in a line of type " + type);
@@ -68,6 +76,20 @@ public class LineParser {
             }
         }
         return null;
+    }
+
+    /** A new tag, or a skill command we could not read: the format may have changed and calls would be lost. */
+    private static String unknownTag(String type, JsonNode content, SkillCall skill) {
+        if (!type.equals("user") || !content.isString()) {
+            return null;
+        }
+        Matcher start = START_TAG.matcher(content.stringValue());
+        if (!start.find()) {
+            return null;
+        }
+        String tag = start.group(1);
+        boolean unreadSkill = tag.equals("command-message") && skill == null;
+        return unreadSkill || !KNOWN_TAGS.contains(tag) ? tag : null;
     }
 
     private static String required(JsonNode node, String field) {
