@@ -32,8 +32,6 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 ## Not covered by tests
 - `LoadCommand` prints the report and the program exits — checked by running it.
 - A file that cannot be read is counted and the load goes on; a missing log folder stops the load — no test yet.
-- `PARSER-API-2`: the test checks `calls` and `failed_calls`, not that a failed call stays in `model_calls`.
-- `PARSER-INV-1`: the tagged test covers one line in two files. A repeated load has its own test without the tag.
 - An unknown tag inside a message stored as a list of blocks is not reported.
 - Message text, skill arguments and paths are not stored — the table has no column for them; no test guards it.
 - The log format is not documented by Claude Code. Tests use made-up lines in the same shape, so a format change shows only in the report of a real load.

@@ -33,6 +33,7 @@ class SkillFailureTest {
                 skillCommand(5, "art"));
 
         assertThat(catalog()).containsExactly("art: calls 3, failed 1");
+        assertThat(jdbc.sql("SELECT model_calls FROM skill_catalog").query(Integer.class).single()).isEqualTo(2);
     }
 
     @Test

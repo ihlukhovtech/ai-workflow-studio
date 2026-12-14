@@ -45,6 +45,7 @@ class SessionLogLoaderTest {
     }
 
     @Test
+    @Tag("PARSER-INV-1")
     void secondLoadAddsNoRows() throws IOException {
         write("p/a.jsonl", skillCommand(1, "demo"), skillTool(2, "demo"));
         loader.load(root);
