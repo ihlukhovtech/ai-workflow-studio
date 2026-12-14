@@ -1,6 +1,6 @@
 # Spec map
 
-Status: reference · Checked: 2026-12-11
+Status: reference · Checked: 2026-12-14
 
 One row per module. A file belongs to the module whose mask matches it.
 New module: copy [TEMPLATE.md](TEMPLATE.md), add a row, ask the owner for the rules file.
@@ -11,5 +11,4 @@ New module: copy [TEMPLATE.md](TEMPLATE.md), add a row, ask the owner for the ru
 
 | Spec | Module | Code | Tests | Rules |
 |---|---|---|---|---|
-
-No modules yet. The first one is the JSONL parser.
+| [parser.md](parser.md) | Session log parser | `src/main/java/dev/aiw/studio/sessionlog/**`, `src/main/resources/db/migration/*.sql`, `src/main/resources/application-load.properties` | `src/test/java/dev/aiw/studio/sessionlog/**` | `.claude/rules/parser.md` |
