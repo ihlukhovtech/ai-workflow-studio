@@ -19,6 +19,7 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 - `PARSER-ERR-2` — the reason of a malformed line does not quote the line: logs hold private text.
 - `PARSER-ERR-3` — a user message stored as plain text that starts with a tag the parser does not know, or with a skill command it cannot read, is loaded and its tag is in the report.
 - `PARSER-ERR-4` — a last line cut in the middle is malformed in this load and is loaded by the next one.
+- `PARSER-ERR-5` — a missing log folder stops the load with an error that names the folder; it is not reported as an empty load.
 
 ## Decisions
 - Only the needed fields are stored, because logs hold private text and PostgreSQL `text` cannot hold `\u0000`. The price: a new field means emptying `session_event` and loading the logs again, and events whose log files are gone are then lost.
@@ -31,7 +32,7 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 
 ## Not covered by tests
 - `LoadCommand` prints the report and the program exits — checked by running it.
-- A file that cannot be read is counted and the load goes on; a missing log folder stops the load — no test yet.
+- A file that cannot be read is counted and the load goes on — no test yet.
 - An unknown tag inside a message stored as a list of blocks is not reported.
 - Message text, skill arguments and paths are not stored — the table has no column for them; no test guards it.
 - The log format is not documented by Claude Code. Tests use made-up lines in the same shape, so a format change shows only in the report of a real load.
