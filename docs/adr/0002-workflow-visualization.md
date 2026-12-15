@@ -36,3 +36,34 @@ Also compared in an offline page (not in this repo): React Flow 13.1.0, 0.54 MB,
 ## Consequences
 - The studio needs Node 26 in CI for `ui/` (a `ui` job; `.github/**` is edited by the owner).
 - The main chunk is large; split by tab later (dynamic `import()`).
+
+## Update 2026-12-15: live data check (AIW-38)
+
+Decision, by the owner: **the studio graph stays on LikeC4 (option 2).** It shows new numbers with no rebuild, so the condition for option 3 is not met.
+
+How it works: the page gets JSON from an API and builds the model in the browser with `Builder` (`likec4/model/builder`), lays it out with `layoutLikeC4Model` (`likec4/layouts`) and draws it with `LikeC4ModelProvider` and `ReactLikeC4` (`likec4/react`). No `.c4` file and no Vite plugin for this graph.
+
+Limit set before measuring: no rebuild, and a median of at most 1 s both for a changed number and for a new arrow.
+
+Time from the API answer to the new numbers on the screen, 20 updates per case, median / max:
+
+| Graph, change | LikeC4 1.61.1 | React Flow (`@xyflow/react`) + dagre |
+|---|---|---|
+| Real numbers from PostgreSQL (6 nodes), number | 25 / 68 ms | 32 / 34 ms |
+| Real numbers from PostgreSQL (6 nodes), new arrow | 19 / 29 ms | 29 / 36 ms |
+| `/do`, test numbers (10 nodes), number | 18 / 65 ms | 32 / 32 ms |
+| `/do`, test numbers (10 nodes), new arrow | 16 / 31 ms | 32 / 33 ms |
+| First draw (5 runs) | 292 / 295 ms | 70 / 73 ms |
+| Code of the tab with React, gzip | 1.83 MB | 0.12 MB |
+
+Conditions: production build (`vite build`, `vite preview`), headless Chromium, Apple M1 Pro, local PostgreSQL. The real graph is how often one skill follows another in a session: the logs had no `/do` runs yet, so `/do` was checked with test numbers only. The spike code is not in `main`.
+
+Both kept zoom and pan in all 80 updates. React Flow with dagre drew arrows through nodes; LikeC4 routed them around.
+
+Known limits of LikeC4, accepted:
+- The docs do not say that building a model in the browser is supported. An upgrade may break it.
+- An arrow from an element to itself is an error, in the builder and in `.c4`. The spike showed repeats as text on the node.
+- Nodes moved in 3 of 40 updates that changed only a number (likely because the text got wider; not proven). React Flow: 0 of 40.
+- It is about 15 times heavier than React Flow.
+
+For the first real graph: pin the exact `likec4` version, add a test that builds and lays out a model from JSON, keep nodes in place when only a number changes, and load the tab with a dynamic `import()`. Option 3 comes back if an upgrade breaks building in the browser.
