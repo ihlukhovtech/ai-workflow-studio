@@ -12,4 +12,5 @@ New module: copy [TEMPLATE.md](TEMPLATE.md), add a row, ask the owner for the ru
 | Spec | Module | Code | Tests | Rules |
 |---|---|---|---|---|
 | [parser.md](parser.md) | Session log parser | `src/main/java/dev/aiw/studio/sessionlog/**`, `src/main/resources/db/migration/*.sql`, `src/main/resources/application-load.properties` | `src/test/java/dev/aiw/studio/sessionlog/**` | `.claude/rules/parser.md` |
+| [sessions.md](sessions.md) | Session list API | `src/main/java/dev/aiw/studio/sessions/**` | `src/test/java/dev/aiw/studio/sessions/**` | `.claude/rules/sessions.md` |
 | [skills.md](skills.md) | Skill list API | `src/main/java/dev/aiw/studio/skills/**` | `src/test/java/dev/aiw/studio/skills/**` | `.claude/rules/skills.md` |
