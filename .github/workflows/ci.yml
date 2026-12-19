@@ -188,6 +188,30 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s scripts
 
+  # A PR that changes a screen's code sets its number in the screen's scenario file (docs/scenarios/README.md, "Rules").
+  scenario-check:
+    name: scenario-check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0    # the base commit, for the list of changed files
+      - name: Check scenario stamps
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # The script comes from the base commit, as spec-check: a PR cannot weaken the check it is judged by.
+          # The PR that adds the script has none in base: then the PR version runs.
+          script=scripts/scenario_check.py
+          if git cat-file -e "$BASE:$script" 2>/dev/null; then
+            git show "$BASE:$script" > "$RUNNER_TEMP/scenario_check.py"
+            script="$RUNNER_TEMP/scenario_check.py"
+          fi
+          python3 -I "$script"
+
   # Specs, test tags and test results agree (AGENTS.md, "Module specs").
   spec-check:
     name: spec-check
