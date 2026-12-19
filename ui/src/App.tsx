@@ -1,43 +1,102 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import './app.css'
+import type { Skill } from './skills/filters.ts'
+import { hasFailures } from './skills/filters.ts'
+import { fmtAgo } from './skills/format.ts'
+import { sortSkills } from './skills/model.ts'
+import { keyAction } from './skills/nav.ts'
 import { SkillsScreen } from './skills/SkillsScreen.tsx'
+import { useSkills } from './skills/useSkills.ts'
 import { ArchifyTab } from './tabs/ArchifyTab.tsx'
 import { LikeC4Tab } from './tabs/LikeC4Tab.tsx'
 import { MermaidTab } from './tabs/MermaidTab.tsx'
+import { Icon, type IconName } from './ui/Icon.tsx'
+import { useStoredFlag } from './ui/useStoredFlag.ts'
 import { doWorkflow, edgeText, stepStats } from './workflow/model.ts'
 
 const tabs = ['Mermaid', 'LikeC4', 'Archify'] as const
 type Tab = (typeof tabs)[number]
 
-const screens = ['Skills & hooks', 'Workflow spike'] as const
-type Screen = (typeof screens)[number]
+type ScreenId = 'skills' | 'spike'
+type NavItem = { id: string; label: string; icon: IconName; screen?: ScreenId }
+/** Items without a screen are planned and shown greyed out with "soon". */
+const NAV: NavItem[] = [
+  { id: 'skills', label: 'Skills & hooks', icon: 'skills', screen: 'skills' },
+  { id: 'spike', label: 'Workflow spike', icon: 'flow', screen: 'spike' },
+  { id: 'editor', label: 'Workflow editor', icon: 'flow' },
+  { id: 'runs', label: 'Runs and tests', icon: 'runs' },
+  { id: 'sessions', label: 'Sessions', icon: 'sessions' },
+  { id: 'limit', label: 'Pro limit', icon: 'gauge' },
+]
 
-/** Top menu: the skills screen first, the renderer spike after it. */
+/** Studio shell: the left menu (⌘B folds it to icons) and the open screen. */
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('Skills & hooks')
+  const [screen, setScreen] = useState<ScreenId>('skills')
+  const [menuOpen, toggleMenu] = useStoredFlag('aiw.menu.open', true)
+  const { state, now } = useSkills()
+  const [selected, setSelected] = useState<Skill | null>(null)
+  const skills = state?.kind === 'list' ? state.skills : []
+  const recent = sortSkills(skills, 'lastCallAt', 'desc').slice(0, 6)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (keyAction(e) !== 'menu') return
+      e.preventDefault()
+      toggleMenu()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggleMenu])
+
+  const openSkill = (s: Skill) => {
+    setScreen('skills')
+    setSelected(s)
+  }
 
   return (
-    <>
-      <nav aria-label="Screens" style={{ display: 'flex', gap: 8, padding: '8px 16px', borderBottom: '1px solid #e5e7eb', background: '#fff' }}>
-        {screens.map((s) => (
-          <button
-            key={s}
-            aria-current={s === screen ? 'page' : undefined}
-            onClick={() => setScreen(s)}
-            style={{ padding: '6px 14px', fontWeight: s === screen ? 700 : 400 }}
-          >
-            {s}
+    <div className={`st ${menuOpen ? '' : 'st-collapsed'}`}>
+      <aside className="st-side" aria-label="Main menu">
+        <div className="st-brand">
+          <button className="st-icon" onClick={toggleMenu} aria-label={menuOpen ? 'Collapse menu (⌘B)' : 'Expand menu (⌘B)'} title="⌘B" aria-expanded={menuOpen}>
+            <Icon name="panel" />
           </button>
-        ))}
-      </nav>
-      {screen === 'Skills & hooks' ? (
-        <main style={{ padding: 16, maxWidth: 1200, margin: '0 auto' }}>
-          <h1 style={{ fontSize: 20, margin: '0 0 12px' }}>Skills & hooks</h1>
-          <SkillsScreen />
-        </main>
+          {menuOpen && <b>Studio</b>}
+        </div>
+        <nav className="st-nav" aria-label="Screens">
+          {NAV.map((n) => (
+            <button
+              key={n.id}
+              className={`${n.screen === screen ? 'active' : ''} ${n.screen ? '' : 'soon'}`}
+              title={n.screen ? n.label : `${n.label} (soon)`}
+              aria-current={n.screen === screen ? 'page' : undefined}
+              disabled={!n.screen}
+              onClick={() => n.screen && setScreen(n.screen)}
+            >
+              <Icon name={n.icon} size={18} />
+              {menuOpen && <span>{n.label}</span>}
+              {menuOpen && !n.screen && <em>soon</em>}
+            </button>
+          ))}
+        </nav>
+        {menuOpen && recent.length > 0 && (
+          <div className="st-recent">
+            <div className="st-cap">Recently called</div>
+            {recent.map((s) => (
+              <button key={s.skillName} onClick={() => openSkill(s)}>
+                <span className={`st-led ${hasFailures(s) ? 'red' : 'green'}`} />
+                <span className="st-mono">{s.skillName}</span>
+                <small>{fmtAgo(s.lastCallAt, now)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </aside>
+      {screen === 'skills' ? (
+        <SkillsScreen state={state} now={now} selected={selected} onSelect={setSelected} menuOpen={menuOpen} onToggleMenu={toggleMenu} />
       ) : (
         <WorkflowSpike />
       )}
-    </>
+    </div>
   )
 }
 
@@ -49,9 +108,9 @@ function WorkflowSpike() {
   const out = doWorkflow.edges.filter((e) => e.from === selected)
 
   return (
-    <main style={{ padding: 16, maxWidth: 1200, margin: '0 auto' }}>
+    <main style={{ padding: 16, maxWidth: 1200, margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto' }}>
       <h1 style={{ fontSize: 20, margin: '0 0 4px' }}>{doWorkflow.title}</h1>
-      <p style={{ margin: '0 0 12px', color: '#6b7280' }}>
+      <p style={{ margin: '0 0 12px', color: '#9aa3b5' }}>
         Spike AIW-31 · {doWorkflow.period} · source {doWorkflow.source}
       </p>
       <nav role="tablist" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
