@@ -2,7 +2,7 @@
 
 Status: reference · Checked: 2026-12-19
 Code: `ui/src/skills/**`
-Diagrams are actual after PR #16 on 2026-12-19 20:14:16
+Diagrams are actual after PR #16 on 2026-12-19 20:29:23
 
 What the owner does on the "Skills & hooks" screen (`ui/src/skills/`) and what the screen shows.
 Data: `GET /api/skills` (see [skills spec](../specs/skills.md)). Hooks are not on the screen yet.
@@ -153,7 +153,7 @@ tf 11 rmo Skills.SkillDetails
 The fix goes through the studio. The "Ask agent to fix" button is greyed out until a backend exists.
 
 ```mermaid
-agentflow TB
+agentflow-beta TB
     open["Owner opens Skills & hooks"]@{ shape: action }
     problem["Failing or no calls for 30+ days?"]@{ shape: decision }
     card["Card in Needs you"]@{ shape: action }

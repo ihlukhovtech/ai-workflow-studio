@@ -2,7 +2,7 @@
 
 Status: reference · Checked: 2026-12-19
 Code: `ui/src/App.tsx`, `ui/src/ui/**`
-Diagrams are actual after PR #16 on 2026-12-19 20:14:16
+Diagrams are actual after PR #16 on 2026-12-19 20:29:23
 
 The shell is what stays on every screen: the left menu, its "Recently called" feed and the switch between screens (`ui/src/App.tsx`).
 Screens behind it: [Skills & hooks](skills-screen.md). The Workflow spike is listed in the [README](README.md) only: what to do with it is open.
@@ -102,7 +102,7 @@ tf 09 rmo Shell.CurrentScreen
 ### Agentflow: a bug report about the shell
 
 ```mermaid
-agentflow TB
+agentflow-beta TB
     bug["Owner reports: the menu does something wrong"]@{ shape: action }
     read["Agent reads this file first"]@{ shape: task }
     scen["docs/scenarios/shell.md"]@{ shape: refdoc }
