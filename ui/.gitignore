@@ -25,3 +25,8 @@ dist-ssr
 
 # Archify receipts (finalize evidence), not served
 public/archify/*.json
+
+# e2e: made-up session logs are test data, not logs; Playwright output is not kept
+!e2e/fixtures/logs/
+test-results/
+playwright-report/
