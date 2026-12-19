@@ -3,7 +3,7 @@
 Status: reference · Checked: 2026-12-19
 
 All user flows of the studio, screen by screen. One row is one flow: what the owner does and what the studio shows.
-Each screen file has its scenarios in Given / When / Then and 7 Mermaid diagrams: flowchart, sequence, event modeling, agentflow, C4, requirement, use case.
+Each screen file has its scenarios in Given / When / Then and 7 Mermaid diagrams: flowchart, sequence, event modeling, agentflow, C4, requirement, use case. Write agentflow as `agentflow-beta` and use case as `usecase-beta`: GitHub draws them only with these keywords.
 
 ## Rules
 - A scenario has an ID: `SHELL-F1`, `SKILLS-S1`. A screen test carries the ID in its name. `ui/src/scenarios.test.ts` fails when an ID in a screen file has no test, when a row here has no scenario, or when a screen file lacks one of the 7 diagram types.

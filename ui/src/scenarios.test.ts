@@ -26,7 +26,8 @@ export const DIAGRAMS: Record<string, RegExp> = {
   flowchart: /^flowchart /m,
   sequence: /^sequenceDiagram$/m,
   'event modeling': /^eventmodeling$/m,
-  agentflow: /^agentflow\b/m,
+  // GitHub's Mermaid knows agentflow only as agentflow-beta (checked on GitHub, PR #16); plain agentflow does not render there.
+  agentflow: /^agentflow-beta\b/m,
   C4: /^C4(?:Context|Container|Component|Dynamic|Deployment)$/m,
   requirement: /^requirementDiagram$/m,
   'use case': /^usecase(?:-beta)?$/m,
@@ -45,6 +46,8 @@ describe('the checks themselves', () => {
     expect(hasTest('SKILLS-S1', ["it('SKILLS-S12 other'"])).toBe(false)
     expect(hasTest('SKILLS-S1', ['// SKILLS-S1 only in a comment'])).toBe(false)
     expect(diagramTypes('```mermaid\nsequenceDiagram\n```\n```mermaid\nusecase-beta\n```')).toEqual(['sequence', 'use case'])
+    expect(diagramTypes('```mermaid\nagentflow TB\n```')).toEqual([])
+    expect(diagramTypes('```mermaid\nagentflow-beta TB\n```')).toEqual(['agentflow'])
   })
 })
 
