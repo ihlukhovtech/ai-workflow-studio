@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Only for e2e/diagrams.spec.ts: Vite serves it in dev, the production build leaves it out. -->
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>Mermaid check</title></head>
+  <body>
+    <div id="out"></div>
+    <script type="module">
+      import mermaid from 'mermaid'
+      mermaid.initialize({ startOnLoad: false })
+      let n = 0
+      /** Draws one diagram; throws what Mermaid throws for a bad one. */
+      window.drawMermaid = async (code) => {
+        const { svg } = await mermaid.render(`d${n++}`, code)
+        document.getElementById('out').innerHTML = svg
+        return svg
+      }
+    </script>
+  </body>
+</html>

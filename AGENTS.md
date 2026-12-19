@@ -9,6 +9,7 @@ Stack (planned): Java 25, Spring Boot 4, Spring AI, `./mvnw`, PostgreSQL + pgvec
 
 ## Commands
 Verify: `./mvnw verify` (Java) and `cd ui && npm test && npm run build` (UI). CI runs both on every PR.
+E2E: `cd ui && npm run e2e` (needs a local PostgreSQL; see `ui/e2e/README.md`). CI runs it on every PR.
 Spec check, after verify: `python3 scripts/spec_check.py`. Its tests: `python3 -m unittest discover -s scripts`.
 Once per clone: `git config core.hooksPath .githooks` (secret scan with gitleaks before each commit).
 
@@ -43,7 +44,7 @@ From the bottom up. Write each test at the lowest level that still shows the beh
 | Spring slice | `@WebMvcTest`, `@DataJpaTest` | One layer with Spring wiring |
 | Integration | Testcontainers (PostgreSQL) | SQL, Flyway, transactions. No H2 |
 | Contract | JSON Schema (`agent.runs`), REST shape tests | Every API or message another side reads |
-| E2E | Playwright for Java | One key user path per slice, from slice 1 |
+| E2E | Playwright TypeScript in `ui/e2e/` (`npm run e2e`) | One key user path per slice, from slice 1, on the real backend and PostgreSQL |
 | Property | jqwik | Parsers with many input shapes (JSONL parser first) |
 | Mutation | PIT | Do tests catch bugs? Report only until 2027-01-09, then a threshold (ADR) |
 
