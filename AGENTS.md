@@ -20,6 +20,7 @@ Task spec → this file → `docs/adr/` → `docs/specs/` → code.
 - Each spec starts with `Status:` (`as-built` | `plan` | `reference`) and `Checked: <date>`. A date only, no commit sha: squash merges drop it.
 - A finished plan is removed; what stays true moves into the `as-built` spec of the module.
 - `docs/adr/` is append-only: context → decision → consequences.
+- Bug or flow change in `ui/`: first read the `docs/scenarios/` file whose `Code:` matches, then the code. Update its scenarios, diagrams and stamp in the same PR (`docs/scenarios/README.md`).
 
 ## Module specs
 Before you change a file, find its module in `docs/specs/README.md` by the path masks and read that spec.
