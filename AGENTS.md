@@ -44,7 +44,7 @@ From the bottom up. Write each test at the lowest level that still shows the beh
 | Spring slice | `@WebMvcTest`, `@DataJpaTest` | One layer with Spring wiring |
 | Integration | Testcontainers (PostgreSQL) | SQL, Flyway, transactions. No H2 |
 | Contract | JSON Schema (`agent.runs`), REST shape tests | Every API or message another side reads |
-| E2E | Playwright TypeScript in `ui/e2e/` (`npm run e2e`) | One key user path per slice, from slice 1, on the real backend and PostgreSQL |
+| E2E | Playwright TypeScript in `ui/e2e/` (`npm run e2e`, ADR 0003) | One key user path per slice, from slice 1, on the real backend and PostgreSQL |
 | Property | jqwik | Parsers with many input shapes (JSONL parser first) |
 | Mutation | PIT | Do tests catch bugs? Report only until 2027-01-09, then a threshold (ADR) |
 
