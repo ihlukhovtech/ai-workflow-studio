@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SkillsScreen } from './skills/SkillsScreen.tsx'
 import { ArchifyTab } from './tabs/ArchifyTab.tsx'
 import { LikeC4Tab } from './tabs/LikeC4Tab.tsx'
 import { MermaidTab } from './tabs/MermaidTab.tsx'
@@ -7,8 +8,41 @@ import { doWorkflow, edgeText, stepStats } from './workflow/model.ts'
 const tabs = ['Mermaid', 'LikeC4', 'Archify'] as const
 type Tab = (typeof tabs)[number]
 
-/** Spike AIW-31: the same /do workflow drawn by three renderers. */
+const screens = ['Skills & hooks', 'Workflow spike'] as const
+type Screen = (typeof screens)[number]
+
+/** Top menu: the skills screen first, the renderer spike after it. */
 export default function App() {
+  const [screen, setScreen] = useState<Screen>('Skills & hooks')
+
+  return (
+    <>
+      <nav aria-label="Screens" style={{ display: 'flex', gap: 8, padding: '8px 16px', borderBottom: '1px solid #e5e7eb', background: '#fff' }}>
+        {screens.map((s) => (
+          <button
+            key={s}
+            aria-current={s === screen ? 'page' : undefined}
+            onClick={() => setScreen(s)}
+            style={{ padding: '6px 14px', fontWeight: s === screen ? 700 : 400 }}
+          >
+            {s}
+          </button>
+        ))}
+      </nav>
+      {screen === 'Skills & hooks' ? (
+        <main style={{ padding: 16, maxWidth: 1200, margin: '0 auto' }}>
+          <h1 style={{ fontSize: 20, margin: '0 0 12px' }}>Skills & hooks</h1>
+          <SkillsScreen />
+        </main>
+      ) : (
+        <WorkflowSpike />
+      )}
+    </>
+  )
+}
+
+/** Spike AIW-31: the same /do workflow drawn by three renderers. */
+function WorkflowSpike() {
   const [tab, setTab] = useState<Tab>('Mermaid')
   const [selected, setSelected] = useState<string | null>(null)
   const step = doWorkflow.steps.find((s) => s.id === selected)
