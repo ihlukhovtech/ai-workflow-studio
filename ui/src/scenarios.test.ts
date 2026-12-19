@@ -30,7 +30,8 @@ export const DIAGRAMS: Record<string, RegExp> = {
   agentflow: /^agentflow-beta\b/m,
   C4: /^C4(?:Context|Container|Component|Dynamic|Deployment)$/m,
   requirement: /^requirementDiagram$/m,
-  'use case': /^usecase(?:-beta)?$/m,
+  // The same for use case: GitHub draws it only as usecase-beta (docs/scenarios/README.md).
+  'use case': /^usecase-beta$/m,
 }
 /** Diagram types found in ```mermaid blocks. */
 export function diagramTypes(text: string): string[] {
@@ -48,6 +49,7 @@ describe('the checks themselves', () => {
     expect(diagramTypes('```mermaid\nsequenceDiagram\n```\n```mermaid\nusecase-beta\n```')).toEqual(['sequence', 'use case'])
     expect(diagramTypes('```mermaid\nagentflow TB\n```')).toEqual([])
     expect(diagramTypes('```mermaid\nagentflow-beta TB\n```')).toEqual(['agentflow'])
+    expect(diagramTypes('```mermaid\nusecase\n```')).toEqual([])
   })
 })
 
