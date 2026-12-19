@@ -2,7 +2,7 @@
 
 Status: reference · Checked: 2026-12-19
 Code: `ui/src/skills/**`
-Diagrams are actual after PR #15 on 2026-12-19 17:59:36
+Diagrams are actual after PR #16 on 2026-12-19 20:14:16
 
 What the owner does on the "Skills & hooks" screen (`ui/src/skills/`) and what the screen shows.
 Data: `GET /api/skills` (see [skills spec](../specs/skills.md)). Hooks are not on the screen yet.
