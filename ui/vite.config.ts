@@ -7,6 +7,9 @@ export default defineConfig({
   // The backend (./mvnw spring-boot:run) listens on :8080; the UI calls /api/... on its own origin.
   // The e2e tests point it at their own backend on :8081 (playwright.config.ts).
   server: { proxy: { '/api': process.env.STUDIO_API ?? 'http://localhost:8080' } },
+  // Vite's scan misses these two (LikeC4's generated code imports them). Found late, they rebuild the dependency
+  // cache while a page is open, and its lazy Mermaid modules fail to load: a flaky e2e on a fresh install.
+  optimizeDeps: { include: ['likec4/react', 'likec4/vite-plugin/internal'] },
   // e2e/ holds Playwright tests: they run with `npm run e2e`, not with Vitest.
   test: { exclude: [...configDefaults.exclude, 'e2e/**'] },
 })
