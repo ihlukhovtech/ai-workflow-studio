@@ -1,11 +1,11 @@
 # Studio shell: user scenarios
 
-Status: reference · Checked: 2026-12-19
+Status: reference · Checked: 2026-12-24
 Code: `ui/src/App.tsx`, `ui/src/ui/**`
-Diagrams are actual after PR #16 on 2026-12-19 20:29:23
+Diagrams are actual after PR #20 on 2026-12-24 11:12:42
 
 The shell is what stays on every screen: the left menu, its "Recently called" feed and the switch between screens (`ui/src/App.tsx`).
-Screens behind it: [Skills & hooks](skills-screen.md). The Workflow spike is listed in the [README](README.md) only: what to do with it is open.
+Screens behind it: [Skills](skills-screen.md), [Hooks](hooks-screen.md). The Workflow spike is listed in the [README](README.md) only: what to do with it is open.
 
 Each scenario has an ID (`SHELL-F1`…). A screen test carries the ID in its name, and `ui/src/scenarios.test.ts` fails when an ID has no test.
 
@@ -13,13 +13,16 @@ Each scenario has an ID (`SHELL-F1`…). A screen test carries the ID in its nam
 
 ```mermaid
 flowchart TD
-    A[Open the studio] --> S[Skills & hooks, marked current]
+    A[Open the studio] --> S[Skills, marked current]
     S -- ⌘B or corner button --> M[Menu folds to icons / opens with labels]
     M --> S
+    S -- Hooks --> H[Hooks, a red dot in the menu when one fails]
+    H -- Skills --> S
+    H -- Recently called --> P
     S -- Workflow spike --> W[Workflow spike: /do drawn three ways]
-    W -- Skills & hooks --> S
+    W -- Skills --> S
     S -- planned item --> X[Greyed out with soon: nothing happens]
-    S -- Recently called --> P[Skills & hooks with the skill details open]
+    S -- Recently called --> P[Skills with the skill details open]
     W -- Recently called --> P
 ```
 
@@ -27,7 +30,7 @@ flowchart TD
 
 ### SHELL-F1. Open the studio
 - **When** I open the studio
-- **Then** "Skills & hooks" opens, and its menu item is marked as the current screen
+- **Then** "Skills" opens, and its menu item is marked as the current screen
 
 Tests: `App.test.tsx`.
 
@@ -41,7 +44,7 @@ Tests: `App.test.tsx`, `skills/SkillsScreen.test.tsx` (⌘B).
 ### SHELL-F3. Go to the Workflow spike and back
 - **When** I press "Workflow spike" in the menu
 - **Then** the spike opens: the `/do` workflow with the tabs Mermaid, LikeC4, Archify
-- **When** I press "Skills & hooks"
+- **When** I press "Skills"
 - **Then** the skills screen is back
 
 Tests: `App.test.tsx` (the way there and back; the diagrams on the spike are not tested).
@@ -56,7 +59,7 @@ Tests: `App.test.tsx`.
 - **Given** the menu is open
 - **Then** "Recently called" shows up to 6 skills, newest call first, red when the skill has failures
 - **When** I press one, on any screen
-- **Then** "Skills & hooks" opens with the details of that skill
+- **Then** "Skills" opens with the details of that skill
 
 Tests: `App.test.tsx`.
 
@@ -72,12 +75,15 @@ sequenceDiagram
     participant Shell as Shell (App.tsx)
     participant Store as Browser storage
     participant Skills as Skills screen
+    participant Hooks as Hooks screen
     participant Spike as Workflow spike
     Owner->>Shell: open the studio
     Shell->>Store: read aiw.menu.open
-    Shell->>Skills: show, load /api/skills once
+    Shell->>Skills: show, load /api/skills and /api/hooks once
     Owner->>Shell: ⌘B or corner button
     Shell->>Store: write aiw.menu.open
+    Owner->>Shell: Hooks
+    Shell->>Hooks: show
     Owner->>Shell: Workflow spike
     Shell->>Spike: show
     Owner->>Shell: a skill in Recently called
@@ -92,7 +98,7 @@ tf 01 ui Shell.Menu
 tf 02 cmd Shell.ToggleMenu
 tf 03 evt Shell.MenuToggled { open: boolean }
 tf 04 rmo Shell.MenuState ->> 01
-tf 05 cmd Shell.OpenScreen { screen: skills | spike }
+tf 05 cmd Shell.OpenScreen { screen: skills | hooks | spike }
 tf 06 evt Shell.ScreenOpened
 tf 07 cmd Shell.OpenRecentSkill { skillName }
 tf 08 evt Shell.SkillSelected
@@ -128,15 +134,17 @@ C4Container
     System_Boundary(studio, "AI workflow studio, browser part") {
         Container(shell, "Shell", "React", "App.tsx: menu, Recently called, screen switch")
         Container(skills, "Skills screen", "React", "ui/src/skills/")
+        Container(hooks, "Hooks screen", "React", "ui/src/hooks/")
         Container(spike, "Workflow spike", "React, Mermaid, LikeC4", "kept from the prototype")
         ContainerDb(store, "Browser storage", "localStorage", "menu, view, panel width")
     }
-    Container_Ext(api, "Backend", "Spring Boot", "GET /api/skills")
+    Container_Ext(api, "Backend", "Spring Boot", "GET /api/skills, /api/hooks")
     Rel(owner, shell, "clicks, ⌘B")
     Rel(shell, skills, "shows")
+    Rel(shell, hooks, "shows")
     Rel(shell, spike, "shows")
     Rel(shell, store, "menu state")
-    Rel(shell, api, "skills for Recently called")
+    Rel(shell, api, "skills and hooks, once")
 ```
 
 ### Requirement: shell scenarios and their tests

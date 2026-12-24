@@ -1,9 +1,10 @@
 export type IconName =
-  | 'panel' | 'skills' | 'flow' | 'runs' | 'sessions' | 'gauge' | 'search' | 'close' | 'alert' | 'clock' | 'chevron' | 'list' | 'board'
+  | 'panel' | 'skills' | 'hooks' | 'flow' | 'runs' | 'sessions' | 'gauge' | 'search' | 'close' | 'alert' | 'clock' | 'chevron' | 'list' | 'board'
 
 const PATHS: Record<IconName, string> = {
   panel: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 3v18',
   skills: 'M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z',
+  hooks: 'M12 2a2 2 0 1 0 0 4a2 2 0 0 0 0-4M12 6v10a4 4 0 0 1-8 0v-2l3 3M4 14l-2 3',
   flow: 'M5 3h4v4H5zM15 17h4v4h-4zM7 7v5h10v5',
   runs: 'M5 3l14 9-14 9z',
   sessions: 'M4 6h16M4 12h16M4 18h10',

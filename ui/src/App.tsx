@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import './app.css'
+import { isBroken } from './hooks/hooks.ts'
+import { HooksScreen } from './hooks/HooksScreen.tsx'
 import type { Skill } from './skills/filters.ts'
 import { hasFailures } from './skills/filters.ts'
 import { fmtAgo } from './skills/format.ts'
@@ -17,11 +19,12 @@ import { doWorkflow, edgeText, stepStats } from './workflow/model.ts'
 const tabs = ['Mermaid', 'LikeC4', 'Archify'] as const
 type Tab = (typeof tabs)[number]
 
-type ScreenId = 'skills' | 'spike'
+type ScreenId = 'skills' | 'hooks' | 'spike'
 type NavItem = { id: string; label: string; icon: IconName; screen?: ScreenId }
 /** Items without a screen are planned and shown greyed out with "soon". */
 const NAV: NavItem[] = [
-  { id: 'skills', label: 'Skills & hooks', icon: 'skills', screen: 'skills' },
+  { id: 'skills', label: 'Skills', icon: 'skills', screen: 'skills' },
+  { id: 'hooks', label: 'Hooks', icon: 'hooks', screen: 'hooks' },
   { id: 'spike', label: 'Workflow spike', icon: 'flow', screen: 'spike' },
   { id: 'editor', label: 'Workflow editor', icon: 'flow' },
   { id: 'runs', label: 'Runs and tests', icon: 'runs' },
@@ -33,9 +36,10 @@ const NAV: NavItem[] = [
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>('skills')
   const [menuOpen, toggleMenu] = useStoredFlag('aiw.menu.open', true)
-  const { state, now } = useSkills()
+  const { state, hooks, now } = useSkills()
   const [selected, setSelected] = useState<Skill | null>(null)
   const skills = state?.kind === 'list' ? state.skills : []
+  const failingHooks = hooks?.kind === 'list' ? hooks.hooks.filter((h) => isBroken(h, now)).length : 0
   const recent = sortSkills(skills, 'lastCallAt', 'desc').slice(0, 6)
 
   useEffect(() => {
@@ -75,6 +79,7 @@ export default function App() {
               <Icon name={n.icon} size={18} />
               {menuOpen && <span>{n.label}</span>}
               {menuOpen && !n.screen && <em>soon</em>}
+              {n.id === 'hooks' && failingHooks > 0 && <span className="st-led red" role="img" aria-label={`${failingHooks} failing`} title={`${failingHooks} failing`} />}
             </button>
           ))}
         </nav>
@@ -84,18 +89,16 @@ export default function App() {
             {recent.map((s) => (
               <button key={s.skillName} onClick={() => openSkill(s)}>
                 <span className={`st-led ${hasFailures(s) ? 'red' : 'green'}`} />
-                <span className="st-mono">{s.skillName}</span>
+                <span className="st-mono" title={s.skillName}>{s.skillName}</span>
                 <small>{fmtAgo(s.lastCallAt, now)}</small>
               </button>
             ))}
           </div>
         )}
       </aside>
-      {screen === 'skills' ? (
-        <SkillsScreen state={state} now={now} selected={selected} onSelect={setSelected} menuOpen={menuOpen} onToggleMenu={toggleMenu} />
-      ) : (
-        <WorkflowSpike />
-      )}
+      {screen === 'skills' && <SkillsScreen state={state} now={now} selected={selected} onSelect={setSelected} menuOpen={menuOpen} onToggleMenu={toggleMenu} />}
+      {screen === 'hooks' && <HooksScreen state={hooks} now={now} menuOpen={menuOpen} onToggleMenu={toggleMenu} />}
+      {screen === 'spike' && <WorkflowSpike />}
     </div>
   )
 }

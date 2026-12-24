@@ -1,11 +1,11 @@
-# Skills & hooks screen: user scenarios
+# Skills screen: user scenarios
 
-Status: reference · Checked: 2026-12-19
+Status: reference · Checked: 2026-12-24
 Code: `ui/src/skills/**`
-Diagrams are actual after PR #16 on 2026-12-19 20:29:23
+Diagrams are actual after PR #20 on 2026-12-24 11:12:42
 
-What the owner does on the "Skills & hooks" screen (`ui/src/skills/`) and what the screen shows.
-Data: `GET /api/skills` (see [skills spec](../specs/skills.md)). Hooks are not on the screen yet.
+What the owner does on the "Skills" screen (`ui/src/skills/`) and what the screen shows.
+Data: `GET /api/skills` (see [skills spec](../specs/skills.md)). Hooks have a [screen of their own](hooks-screen.md).
 The studio does not change skills. Fix and Delete are shown greyed out until a backend exists; problems the screen finds are fixed through the studio once it can.
 
 Each scenario has an ID (`SKILLS-S1`…). A screen test carries the ID in its name, and `ui/src/scenarios.test.ts` fails when an ID has no test. All flows of the studio: [README](README.md).
@@ -154,7 +154,7 @@ The fix goes through the studio. The "Ask agent to fix" button is greyed out unt
 
 ```mermaid
 agentflow-beta TB
-    open["Owner opens Skills & hooks"]@{ shape: action }
+    open["Owner opens Skills"]@{ shape: action }
     problem["Failing or no calls for 30+ days?"]@{ shape: decision }
     card["Card in Needs you"]@{ shape: action }
     ask["Ask agent to fix (later: needs a backend)"]@{ shape: task }
@@ -175,7 +175,7 @@ agentflow-beta TB
 
 ```mermaid
 C4Container
-    title Skills & hooks screen
+    title Skills screen
     Person(owner, "Owner", "Looks at skills in the browser")
     System_Boundary(studio, "AI workflow studio") {
         Container(ui, "Skills screen", "React, Vite", "ui/src/skills/")
@@ -263,7 +263,7 @@ requirementDiagram
 usecase-beta
 direction LR
 actor Owner("Owner")
-systemBoundary "Skills & hooks screen"
+systemBoundary "Skills screen"
   See("See skills by group")
   Needs("See what needs me")
   Filter("Filter the list")

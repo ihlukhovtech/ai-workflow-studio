@@ -2,6 +2,7 @@ package dev.aiw.studio.sessionlog;
 
 import java.time.DateTimeException;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -40,10 +41,11 @@ public class LineParser {
         if (type == null) {
             return new ParsedLine.Malformed("no type");
         }
-        if (!type.equals("user") && !type.equals("assistant")) {
-            return new ParsedLine.Skipped(type);
-        }
         try {
+            if (!type.equals("user") && !type.equals("assistant")) {
+                List<HookRecord> hooks = HookLines.ofServiceLine(type, node);
+                return hooks == null ? new ParsedLine.Skipped(type) : new ParsedLine.Hooks(hooks);
+            }
             JsonNode content = node.path("message").path("content");
             SkillCall skill = skill(type, content);
             return new ParsedLine.Event(new SessionEvent(
@@ -56,7 +58,8 @@ public class LineParser {
                     text(node, "version"),
                     skill,
                     skillCallId(type, content),
-                    failedCallId(type, content)), unknownTag(type, content, skill));
+                    failedCallId(type, content)), HookLines.ofToolResults(type, node, content),
+                    unknownTag(type, content, skill));
         } catch (IllegalArgumentException | DateTimeException e) {
             // The reason must not quote the value: logs hold private text.
             return new ParsedLine.Malformed("bad or missing field in a line of type " + type);
@@ -119,7 +122,7 @@ public class LineParser {
         return unreadSkill || !KNOWN_TAGS.contains(tag) ? tag : null;
     }
 
-    private static String required(JsonNode node, String field) {
+    static String required(JsonNode node, String field) {
         String value = text(node, field);
         if (value == null) {
             throw new IllegalArgumentException("missing " + field);
@@ -127,7 +130,7 @@ public class LineParser {
         return value;
     }
 
-    private static String text(JsonNode node, String field) {
+    static String text(JsonNode node, String field) {
         JsonNode value = node.path(field);
         return value.isString() ? value.stringValue() : null;
     }
