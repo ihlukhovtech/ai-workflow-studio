@@ -1,10 +1,19 @@
 package dev.aiw.studio.sessionlog;
 
+import java.util.List;
+
 /** What one log line turned into. The loader must handle every case, so nothing is dropped silently. */
 public sealed interface ParsedLine {
 
-    /** {@code unknownTag}: the message starts with a tag the parser does not know; null in the usual case. */
-    record Event(SessionEvent event, String unknownTag) implements ParsedLine {
+    /**
+     * {@code hooks}: hooks that blocked a tool call on this line, usually none.
+     * {@code unknownTag}: the message starts with a tag the parser does not know; null in the usual case.
+     */
+    record Event(SessionEvent event, List<HookRecord> hooks, String unknownTag) implements ParsedLine {
+    }
+
+    /** A service line that only tells what hooks did. */
+    record Hooks(List<HookRecord> hooks) implements ParsedLine {
     }
 
     /** Valid JSON of a type we do not load. */

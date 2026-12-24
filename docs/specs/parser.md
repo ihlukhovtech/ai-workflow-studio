@@ -1,21 +1,23 @@
 # Session log parser
 
-Status: as-built · Checked: 2026-12-14
+Status: as-built · Checked: 2026-12-23
 
 ## Purpose and flow
-Puts Claude Code session logs into PostgreSQL, so that SQL can answer which skills are used, how often and by whom.
-In: every `*.jsonl` under `studio.session-logs` (default `~/.claude/projects`), subagent files included. Each line becomes an event, a skipped line or a malformed line.
-Out, in the local database `studio`: table `session_event` (one row per `user` or `assistant` line) and view `skill_catalog` (one row per skill).
+Puts Claude Code session logs into PostgreSQL, so that SQL can answer which skills are used, how often and by whom, and how the hooks work.
+In: every `*.jsonl` under `studio.session-logs` (default `~/.claude/projects`), subagent files included. Each line becomes an event, a hook line, a skipped line or a malformed line.
+Out, in the local database `studio`: table `session_event` (one row per `user` or `assistant` line) and view `skill_catalog` (one row per skill); table `hook_record` (one row per hook a line reports) and view `hook_catalog` (one row per hook and hook event).
 Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It prints a report and exits.
 
 ## Statements
 - `PARSER-INV-1` — one log line is one row, however many times and from however many files it is loaded. The key is the `uuid` of the line.
 - `PARSER-INV-2` — a command tag quoted in a tool result or inside a message is not a skill call.
 - `PARSER-INV-3` — a built-in command (`/model`, `/clear`) is not a skill call.
-- `PARSER-INV-4` — every line read is in exactly one counter of the report: new, repeated, skipped or malformed.
+- `PARSER-INV-4` — every line read is in exactly one counter of the report: new, repeated, hook line, skipped or malformed.
+- `PARSER-INV-5` — one run of a hook is one record, however many times it is loaded. A Stop hook is written in two places of the log; only the summary after the turn is counted as a run.
 - `PARSER-API-1` — `skill_catalog` has one row per called skill: `last_call_at`, `user_calls` (typed as `/skill`), `model_calls` (the Skill tool), `calls` (both).
 - `PARSER-API-2` — `failed_calls` in `skill_catalog` is the part of `model_calls` whose result was an error. Failed calls stay in `model_calls` and `calls`.
-- `PARSER-ERR-1` — a line that is not JSON, or has a required field missing or invalid, is reported as malformed and never throws. For a call of the Skill tool the skill name and the call id are required too.
+- `PARSER-API-3` — `hook_catalog` has one row per hook event and command: `runs` written in the logs, `errors` (Claude Code could not use the answer), `blocks` (the hook stopped a call or the end of a turn), `median_ms`, `last_seen_at`, `last_error_at` and `last_message`. An error is counted for the hook that ran in the same call, or for `unknown hook` when no run is found.
+- `PARSER-ERR-1` — a line that is not JSON, or has a required field missing or invalid, is reported as malformed and never throws. For a call of the Skill tool the skill name and the call id are required too; for a hook run, the hook event and the command.
 - `PARSER-ERR-2` — the reason of a malformed line does not quote the line: logs hold private text.
 - `PARSER-ERR-3` — a user message stored as plain text that starts with a tag the parser does not know, or with a skill command it cannot read, is loaded and its tag is in the report.
 - `PARSER-ERR-4` — a last line cut in the middle is malformed in this load and is loaded by the next one.
@@ -30,11 +32,14 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 - Only the first Skill call and the first failed result of a line are read, because Claude Code writes one block per line.
 - Failures of every tool are stored, not only of skills, because the result line does not name the tool. The view matches them to skill calls by the tool call id.
 - `skill_catalog` is a view, not a table, because it is then never older than the events.
+- Hooks have a table of their own, because one line can report several hooks, and a new load then fills it without emptying `session_event`.
+- The text of a hook error or block is stored, cut to 500 characters, because without it the screen shows that a hook failed but not why. The database is local only.
 
 ## Not covered by tests
 - `LoadCommand` prints the report and the program exits — checked by running it.
 - A read error in the middle of a file: the file is counted as unreadable, the lines read before the error are kept — no test, such an error is hard to cause on a real disk.
 - An unknown tag inside a message stored as a list of blocks is not reported.
-- Message text, skill arguments and paths are not stored — the table has no column for them; no test guards it.
+- Message text and skill arguments are not stored — the tables have no column for them; no test guards it. Paths are stored only inside a hook command or a hook message.
 - The log format is not documented by Claude Code. Tests use made-up lines in the same shape, so a format change shows only in the report of a real load.
 - Limits of the numbers: a skill that was never called is not in the catalog; logs deleted before the first load are not counted; `demo` and `pack:demo` are two skills; a failed skill typed by the person is not seen, because its line has no result.
+- Limits of the hook numbers: a quiet hook other than Stop leaves no run in the logs, so it can have blocks and no runs; a hook that left no trace is not listed; when two hooks run in one call, an error is given to the first command by name.

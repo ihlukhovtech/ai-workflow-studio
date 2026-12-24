@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, vi } from 'vitest'
 import App from '../App.tsx'
 import type { Skill } from '../skills/filters.ts'
+import type { Hook } from '../hooks/hooks.ts'
 
 /** Shared setup of the screen tests: a fake /api/skills, a clean browser store, the whole app rendered. */
 
@@ -23,15 +24,23 @@ export const SKILLS: Skill[] = [
   { skillName: 'acme:lint', lastCallAt: daysBefore(50), userCalls: 0, modelCalls: 4, calls: 4, failedCalls: 1 },
 ]
 
+/** Made-up hooks: a filter that fails, a guard that only blocks, a quick Stop hook. */
+export const HOOKS: Hook[] = [
+  { hookEvent: 'PostToolUse', command: 'python3 ~/hooks/filter.py', lastSeenAt: daysBefore(2), runs: 80, errors: 20, blocks: 0, medianMs: 24, lastErrorAt: daysBefore(2), lastMessage: 'the answer has a wrong shape' },
+  { hookEvent: 'PreToolUse', command: 'python3 ~/hooks/guard.py', lastSeenAt: daysBefore(0), runs: 0, errors: 0, blocks: 30, medianMs: null, lastErrorAt: null, lastMessage: 'Blocked by hook: not allowed' },
+  { hookEvent: 'Stop', command: 'python3 ~/hooks/switch.py', lastSeenAt: daysBefore(1), runs: 700, errors: 0, blocks: 0, medianMs: 44, lastErrorAt: null, lastMessage: null },
+]
+
 type Api = { status?: number; body?: unknown } | 'down'
 
-/** Renders the studio with /api/skills answering `api`; waits until the first screen has settled. */
-export async function openStudio(api: Api = { body: SKILLS }) {
+/** Renders the studio with /api/skills answering `api` and /api/hooks answering `hooks`; waits until the first screen has settled. */
+export async function openStudio(api: Api = { body: SKILLS }, hooks: Api = { body: [] }) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => {
-      if (api === 'down') throw new TypeError('Failed to fetch')
-      return new Response(JSON.stringify(api.body ?? []), { status: api.status ?? 200 })
+    vi.fn(async (url: string) => {
+      const answer = url === '/api/hooks' ? hooks : api
+      if (answer === 'down') throw new TypeError('Failed to fetch')
+      return new Response(JSON.stringify(answer.body ?? []), { status: answer.status ?? 200 })
     }),
   )
   // jsdom has no layout, so no scrollIntoView; the list calls it to keep the cursor in view.

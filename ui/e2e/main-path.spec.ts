@@ -16,7 +16,7 @@ test('SKILLS-S1 SKILLS-S3 SKILLS-S6 open the studio, keep the failing skills, op
   await page.goto('/')
 
   // SKILLS-S1: the logs went through the parser, the database and the API into the groups.
-  await expect(page.getByRole('heading', { name: 'Skills & hooks' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Skills', exact: true })).toBeVisible()
   await expect(allSkills(page).getByRole('heading', { name: /^All skills/ })).toHaveText('All skills 4')
   await expect(skillLines(page)).toHaveText(['fix-bug', 'acme:lint', 'review', 'notes'])
 

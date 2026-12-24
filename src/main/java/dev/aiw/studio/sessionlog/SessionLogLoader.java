@@ -50,6 +50,7 @@ public class SessionLogLoader {
     private final class Run {
 
         private final List<SessionEvent> batch = new ArrayList<>(BATCH);
+        private final List<HookRecord> hooks = new ArrayList<>(BATCH);
         private final SortedMap<String, Integer> skipped = new TreeMap<>();
         private final SortedMap<String, Integer> malformed = new TreeMap<>();
         private final SortedMap<String, Integer> unknownTags = new TreeMap<>();
@@ -58,6 +59,8 @@ public class SessionLogLoader {
         private int lines;
         private int events;
         private int newEvents;
+        private int hookLines;
+        private int newHooks;
         private Instant newest;
 
         void read(Path file) {
@@ -80,7 +83,12 @@ public class SessionLogLoader {
             switch (parsed) {
                 case ParsedLine.Skipped(String type) -> skipped.merge(type, 1, Integer::sum);
                 case ParsedLine.Malformed(String reason) -> malformed.merge(reason, 1, Integer::sum);
-                case ParsedLine.Event(SessionEvent event, String unknownTag) -> {
+                case ParsedLine.Hooks(List<HookRecord> found) -> {
+                    hookLines++;
+                    add(found);
+                }
+                case ParsedLine.Event(SessionEvent event, List<HookRecord> found, String unknownTag) -> {
+                    add(found);
                     if (unknownTag != null) {
                         unknownTags.merge(unknownTag, 1, Integer::sum);
                     }
@@ -100,7 +108,18 @@ public class SessionLogLoader {
             }
         }
 
+        private void add(List<HookRecord> found) {
+            hooks.addAll(found);
+            if (hooks.size() >= BATCH) {
+                flush();
+            }
+        }
+
         private void flush() {
+            if (!hooks.isEmpty()) {
+                newHooks += store.saveHooks(hooks);
+                hooks.clear();
+            }
             if (!batch.isEmpty()) {
                 newEvents += store.save(batch);
                 batch.clear();
@@ -109,7 +128,7 @@ public class SessionLogLoader {
 
         LoadReport report() {
             return new LoadReport(files, unreadableFiles, lines, newEvents, events - newEvents,
-                    skipped, malformed, unknownTags, newest);
+                    hookLines, newHooks, skipped, malformed, unknownTags, newest);
         }
     }
 }

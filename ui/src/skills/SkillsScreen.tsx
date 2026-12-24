@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../ui/Icon.tsx'
+import { Panel } from '../ui/Panel.tsx'
 import { applyFilters, isStale, type Skill } from './filters.ts'
-import { clampPanelWidth, fmtAgo, fmtDate } from './format.ts'
+import { fmtAgo, fmtDate } from './format.ts'
 import { daysAgo, groupByStatus, isPlugin, sortSkills, topActions, type Group, type GroupKey } from './model.ts'
 import { buildItems, jumpGroup, keyAction, move, type NavItem } from './nav.ts'
 import { Palette, type Command } from './Palette.tsx'
@@ -23,7 +24,6 @@ const NOTES = [
   '"Failures" counts calls by the model that ended in an error, not your refusals.',
 ]
 const VIEW_KEY = 'aiw.skills.view'
-const PANEL_KEY = 'aiw.skills.panelWidth'
 
 type Props = {
   state: ScreenState | null
@@ -34,7 +34,7 @@ type Props = {
   onToggleMenu: () => void
 }
 
-/** Skills & hooks: what needs you, then all skills by group (List) or in columns (Board), details on the right. */
+/** Skills: what needs you, then all skills by group (List) or in columns (Board), details on the right. */
 export function SkillsScreen({ state, now, selected, onSelect, menuOpen, onToggleMenu }: Props) {
   const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'list'))
   const [chip, setChip] = useState<Chip>('all')
@@ -91,7 +91,7 @@ export function SkillsScreen({ state, now, selected, onSelect, menuOpen, onToggl
   return (
     <div className="st-body">
       <header className="st-top">
-        <h1>Skills & hooks</h1>
+        <h1>Skills</h1>
         {newest && (
           <span className="st-status" title="Newest call in the database">
             <span className="st-led green pulse" /> Logs loaded · newest call {fmtDate(newest.lastCallAt)}
@@ -134,7 +134,7 @@ export function SkillsScreen({ state, now, selected, onSelect, menuOpen, onToggl
             </section>
           </StateView>
         </div>
-        {selected && <Panel s={selected} now={now} onClose={() => onSelect(null)} />}
+        {selected && <Panel title={selected.skillName} onClose={() => onSelect(null)}><SkillDetails s={selected} now={now} /></Panel>}
       </div>
       {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
     </div>
@@ -244,7 +244,7 @@ function List(p: ListProps) {
               p.onOpen(s)
             }}
           >
-            <span className="st-name"><span className="st-dot" /><span className="st-mono">{s.skillName}</span>{isPlugin(s.skillName) && <span className="st-pill">plugin</span>}</span>
+            <span className="st-name"><span className="st-dot" /><span className="st-mono" title={s.skillName}>{s.skillName}</span>{isPlugin(s.skillName) && <span className="st-pill">plugin</span>}</span>
             <CallBar s={s} max={p.max} />
             <span className={isStale(s, p.now) ? 'old' : 'muted'}>{fmtAgo(s.lastCallAt, p.now)}</span>
             <span className={`num ${s.failedCalls ? 'bad' : 'muted'}`}>{s.failedCalls || '–'}</span>
@@ -291,29 +291,9 @@ function Board({ groups, now, selected, onOpen }: { groups: Group[]; now: Date; 
   )
 }
 
-/** Details on the right; drag the left edge to resize, the width is remembered in the browser. */
-function Panel({ s, now, onClose }: { s: Skill; now: Date; onClose: () => void }) {
-  const [width, setWidth] = useState(() => clampPanelWidth(Number(localStorage.getItem(PANEL_KEY))))
-  const startDrag = (e: RPointerEvent<HTMLDivElement>) => {
-    const x0 = e.clientX
-    const w0 = width
-    const widthAt = (ev: PointerEvent) => clampPanelWidth(w0 + x0 - ev.clientX)
-    const onMove = (ev: PointerEvent) => setWidth(widthAt(ev))
-    const onUp = (ev: PointerEvent) => {
-      localStorage.setItem(PANEL_KEY, String(widthAt(ev)))
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-  }
+function SkillDetails({ s, now }: { s: Skill; now: Date }) {
   return (
-    <aside className="st-panel" style={{ width }} aria-label={`Details of ${s.skillName}`}>
-      <div className="st-grip" onPointerDown={startDrag} role="separator" aria-orientation="vertical" aria-label="Drag to resize the panel" title="Drag to resize" />
-      <div className="st-panel-head">
-        <span className="st-mono">{s.skillName}</span>
-        <button className="st-icon" onClick={onClose} aria-label="Close details (Esc)"><Icon name="close" /></button>
-      </div>
+    <>
       <ol className="st-timeline">
         <li><b>Last call</b><span>{fmtDate(s.lastCallAt)} · {fmtAgo(s.lastCallAt, now)}</span></li>
         <li><b>Calls</b><span>{s.userCalls} by me, {s.modelCalls} by the model</span></li>
@@ -324,6 +304,6 @@ function Panel({ s, now, onClose }: { s: Skill; now: Date; onClose: () => void }
         <label htmlFor="ask">Ask the agent about this skill</label>
         <textarea id="ask" rows={3} disabled placeholder="Later: send a task to an agent from here" />
       </div>
-    </aside>
+    </>
   )
 }

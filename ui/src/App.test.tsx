@@ -13,10 +13,10 @@ vi.mock('./tabs/ArchifyTab.tsx', () => ({ ArchifyTab: () => <p>Archify diagram</
 const menu = () => within(screen.getByRole('navigation', { name: 'Screens' }))
 
 describe('SHELL-F1 open the studio', () => {
-  it('SHELL-F1 opens on "Skills & hooks", marked as the current screen', async () => {
+  it('SHELL-F1 opens on "Skills", marked as the current screen', async () => {
     await openStudio()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills & hooks')
-    expect(menu().getByRole('button', { current: 'page' }).textContent).toBe('Skills & hooks')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills')
+    expect(menu().getByRole('button', { current: 'page' }).textContent).toBe('Skills')
   })
 })
 
@@ -24,25 +24,25 @@ describe('SHELL-F2 fold the menu', () => {
   it('SHELL-F2 the corner button folds the menu to icons and back, and the state is remembered', async () => {
     const { user, unmount } = await openStudio()
     await user.click(screen.getByRole('button', { name: 'Collapse menu (⌘B)' }))
-    expect(menu().queryByText('Skills & hooks')).toBeNull()
+    expect(menu().queryByText('Skills')).toBeNull()
     expect(screen.queryByText('Recently called')).toBeNull()
     unmount()
     const again = await openStudio()
-    expect(menu().queryByText('Skills & hooks')).toBeNull()
+    expect(menu().queryByText('Skills')).toBeNull()
     await again.user.click(screen.getByRole('button', { name: 'Expand menu (⌘B)' }))
-    expect(menu().getByText('Skills & hooks')).toBeTruthy()
+    expect(menu().getByText('Skills')).toBeTruthy()
     expect(screen.getByText('Recently called')).toBeTruthy()
   })
 })
 
 describe('SHELL-F3 go to the Workflow spike and back', () => {
-  it('SHELL-F3 the menu item opens the spike and "Skills & hooks" brings the skills back', async () => {
+  it('SHELL-F3 the menu item opens the spike and "Skills" brings the skills back', async () => {
     const { user } = await openStudio()
     await user.click(menu().getByRole('button', { name: /Workflow spike/ }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('/do')
     expect(screen.getByRole('tab', { name: 'Mermaid', selected: true })).toBeTruthy()
-    await user.click(menu().getByRole('button', { name: /Skills & hooks/ }))
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills & hooks')
+    await user.click(menu().getByRole('button', { name: /Skills/ }))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills')
   })
 })
 
@@ -52,7 +52,7 @@ describe('SHELL-F4 planned screens', () => {
     const soon = menu().getAllByRole('button').filter((b) => (b as HTMLButtonElement).disabled)
     expect(soon.map((b) => b.textContent)).toEqual(['Workflow editorsoon', 'Runs and testssoon', 'Sessionssoon', 'Pro limitsoon'])
     await user.click(soon[0])
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills & hooks')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills')
   })
 })
 
@@ -63,7 +63,7 @@ describe('SHELL-F5 open a recently called skill', () => {
     expect(recent().map((b) => b.querySelector('.st-mono')?.textContent)).toEqual(['daily', 'fix-bug', 'review', 'old-notes', 'acme:lint'])
     await user.click(menu().getByRole('button', { name: /Workflow spike/ }))
     await user.click(recent()[1])
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills & hooks')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills')
     expect(panel()?.getAttribute('aria-label')).toBe('Details of fix-bug')
   })
 })

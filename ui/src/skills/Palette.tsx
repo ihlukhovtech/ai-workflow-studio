@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 export type Command = { id: string; label: string; keys?: string; run: () => void }
 
 /** ⌘K: type to find a command or a skill; ↓ / ↑ pick, Enter runs, Esc closes. */
-export function Palette({ commands, onClose }: { commands: Command[]; onClose: () => void }) {
+export function Palette({ commands, onClose, hint = 'Filter, switch view or open a skill' }: { commands: Command[]; onClose: () => void; hint?: string }) {
   const [q, setQ] = useState('')
   const [i, setI] = useState(0)
   const input = useRef<HTMLInputElement>(null)
@@ -32,7 +32,7 @@ export function Palette({ commands, onClose }: { commands: Command[]; onClose: (
             else return
             e.preventDefault()
           }}
-          placeholder="Filter, switch view or open a skill"
+          placeholder={hint}
           aria-label="Command"
         />
         <ul>
