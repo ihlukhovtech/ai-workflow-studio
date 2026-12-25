@@ -20,7 +20,7 @@ export default defineConfig({
       stdout: 'pipe',
     },
     {
-      command: 'npx vite --port 5174 --strictPort',
+      command: 'npx vite --port 5174 --strictPort --bypass-lock', // a dev Vite of this project may run alongside
       url: 'http://localhost:5174',
       env: { STUDIO_API: 'http://localhost:8081' },
       timeout: 60_000,
