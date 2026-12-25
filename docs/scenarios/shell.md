@@ -1,11 +1,11 @@
 # Studio shell: user scenarios
 
-Status: reference · Checked: 2026-12-24
+Status: reference · Checked: 2026-12-26
 Code: `ui/src/App.tsx`, `ui/src/ui/**`
-Diagrams are actual after PR #20 on 2026-12-24 11:12:42
+Diagrams are actual after PR #23 on 2026-12-25 23:39:31
 
 The shell is what stays on every screen: the left menu, its "Recently called" feed and the switch between screens (`ui/src/App.tsx`).
-Screens behind it: [Skills](skills-screen.md), [Hooks](hooks-screen.md). The Workflow spike is listed in the [README](README.md) only: what to do with it is open.
+Screens behind it: [Workflow](workflow-screen.md), [Skills](skills-screen.md), [Hooks](hooks-screen.md). The Workflow spike is listed in the [README](README.md) only: what to do with it is open.
 
 Each scenario has an ID (`SHELL-F1`…). A screen test carries the ID in its name, and `ui/src/scenarios.test.ts` fails when an ID has no test.
 
@@ -19,6 +19,9 @@ flowchart TD
     S -- Hooks --> H[Hooks, a red dot in the menu when one fails]
     H -- Skills --> S
     H -- Recently called --> P
+    S -- Workflow --> F[Workflow: the map now and a draft, loaded when opened]
+    F -- Skills --> S
+    F -- Recently called --> P
     S -- Workflow spike --> W[Workflow spike: /do drawn three ways]
     W -- Skills --> S
     S -- planned item --> X[Greyed out with soon: nothing happens]
@@ -50,7 +53,7 @@ Tests: `App.test.tsx`, `skills/SkillsScreen.test.tsx` (⌘B).
 Tests: `App.test.tsx` (the way there and back; the diagrams on the spike are not tested).
 
 ### SHELL-F4. Planned screens
-- **Given** the menu items Workflow editor, Runs and tests, Sessions, Pro limit
+- **Given** the menu items Runs and tests, Sessions, Pro limit
 - **Then** they are greyed out with "soon", and a click does nothing
 
 Tests: `App.test.tsx`.
@@ -76,6 +79,7 @@ sequenceDiagram
     participant Store as Browser storage
     participant Skills as Skills screen
     participant Hooks as Hooks screen
+    participant Flow as Workflow screen
     participant Spike as Workflow spike
     Owner->>Shell: open the studio
     Shell->>Store: read aiw.menu.open
@@ -84,6 +88,9 @@ sequenceDiagram
     Shell->>Store: write aiw.menu.open
     Owner->>Shell: Hooks
     Shell->>Hooks: show
+    Owner->>Shell: Workflow
+    Shell->>Flow: load its code, show
+    Note over Flow: loads its own data
     Owner->>Shell: Workflow spike
     Shell->>Spike: show
     Owner->>Shell: a skill in Recently called
@@ -98,7 +105,7 @@ tf 01 ui Shell.Menu
 tf 02 cmd Shell.ToggleMenu
 tf 03 evt Shell.MenuToggled { open: boolean }
 tf 04 rmo Shell.MenuState ->> 01
-tf 05 cmd Shell.OpenScreen { screen: skills | hooks | spike }
+tf 05 cmd Shell.OpenScreen { screen: workflow | skills | hooks | spike }
 tf 06 evt Shell.ScreenOpened
 tf 07 cmd Shell.OpenRecentSkill { skillName }
 tf 08 evt Shell.SkillSelected
@@ -133,18 +140,21 @@ C4Container
     Person(owner, "Owner")
     System_Boundary(studio, "AI workflow studio, browser part") {
         Container(shell, "Shell", "React", "App.tsx: menu, Recently called, screen switch")
+        Container(flow, "Workflow screen", "React, LikeC4", "ui/src/flow/")
         Container(skills, "Skills screen", "React", "ui/src/skills/")
         Container(hooks, "Hooks screen", "React", "ui/src/hooks/")
         Container(spike, "Workflow spike", "React, Mermaid, LikeC4", "kept from the prototype")
         ContainerDb(store, "Browser storage", "localStorage", "menu, view, panel width")
     }
-    Container_Ext(api, "Backend", "Spring Boot", "GET /api/skills, /api/hooks")
+    Container_Ext(api, "Backend", "Spring Boot", "GET /api/skills, /api/hooks, /api/skill-calls")
     Rel(owner, shell, "clicks, ⌘B")
+    Rel(shell, flow, "shows")
     Rel(shell, skills, "shows")
     Rel(shell, hooks, "shows")
     Rel(shell, spike, "shows")
     Rel(shell, store, "menu state")
     Rel(shell, api, "skills and hooks, once")
+    Rel(flow, api, "skill calls and hooks, when opened")
 ```
 
 ### Requirement: shell scenarios and their tests

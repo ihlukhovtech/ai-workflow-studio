@@ -55,7 +55,7 @@ describe('the checks themselves', () => {
 
 describe('docs/scenarios and the screen tests', () => {
   it('finds the screen files and the flow table', () => {
-    expect(screens.map(([p]) => name(p)).sort()).toEqual(['hooks-screen.md', 'shell.md', 'skills-screen.md'])
+    expect(screens.map(([p]) => name(p)).sort()).toEqual(['hooks-screen.md', 'shell.md', 'skills-screen.md', 'workflow-screen.md'])
     expect(tableIds(readme).length).toBeGreaterThan(0)
   })
 

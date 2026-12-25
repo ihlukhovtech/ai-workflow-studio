@@ -85,7 +85,7 @@ function HookCards({ hooks, now, onOpen }: { hooks: Hook[]; now: Date; onOpen: O
       </p>
       <div className="st-card-actions">
         <button onClick={() => onOpen(h)}>Open</button>
-        <button disabled title="Needs the Workflow editor: next step of the MVP">Fix</button>
+        <button disabled title="Later: the studio cannot change files yet">Fix</button>
       </div>
     </article>
   ))

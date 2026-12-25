@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import './app.css'
 import { isBroken } from './hooks/hooks.ts'
 import { HooksScreen } from './hooks/HooksScreen.tsx'
@@ -19,14 +19,17 @@ import { doWorkflow, edgeText, stepStats } from './workflow/model.ts'
 const tabs = ['Mermaid', 'LikeC4', 'Archify'] as const
 type Tab = (typeof tabs)[number]
 
-type ScreenId = 'skills' | 'hooks' | 'spike'
+/** Loaded when opened: the map library is large. */
+const WorkflowScreen = lazy(() => import('./flow/WorkflowScreen.tsx').then((m) => ({ default: m.WorkflowScreen })))
+
+type ScreenId = 'workflow' | 'skills' | 'hooks' | 'spike'
 type NavItem = { id: string; label: string; icon: IconName; screen?: ScreenId }
 /** Items without a screen are planned and shown greyed out with "soon". */
 const NAV: NavItem[] = [
+  { id: 'workflow', label: 'Workflow', icon: 'flow', screen: 'workflow' },
   { id: 'skills', label: 'Skills', icon: 'skills', screen: 'skills' },
   { id: 'hooks', label: 'Hooks', icon: 'hooks', screen: 'hooks' },
   { id: 'spike', label: 'Workflow spike', icon: 'flow', screen: 'spike' },
-  { id: 'editor', label: 'Workflow editor', icon: 'flow' },
   { id: 'runs', label: 'Runs and tests', icon: 'runs' },
   { id: 'sessions', label: 'Sessions', icon: 'sessions' },
   { id: 'limit', label: 'Pro limit', icon: 'gauge' },
@@ -96,6 +99,7 @@ export default function App() {
           </div>
         )}
       </aside>
+      {screen === 'workflow' && <Suspense fallback={<p className="muted" role="status">Loading the workflow…</p>}><WorkflowScreen /></Suspense>}
       {screen === 'skills' && <SkillsScreen state={state} now={now} selected={selected} onSelect={setSelected} menuOpen={menuOpen} onToggleMenu={toggleMenu} />}
       {screen === 'hooks' && <HooksScreen state={hooks} now={now} menuOpen={menuOpen} onToggleMenu={toggleMenu} />}
       {screen === 'spike' && <WorkflowSpike />}
