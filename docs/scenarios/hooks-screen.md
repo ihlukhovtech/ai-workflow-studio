@@ -1,12 +1,12 @@
 # Hooks screen: user scenarios
 
-Status: reference · Checked: 2026-12-24
+Status: reference · Checked: 2026-12-26
 Code: `ui/src/hooks/**`
-Diagrams are actual after PR #20 on 2026-12-24 11:12:42
+Diagrams are actual after PR #23 on 2026-12-25 23:39:31
 
 What the owner does on the "Hooks" screen (`ui/src/hooks/`) and what the screen shows.
 Data: `GET /api/hooks` (see [skills spec](../specs/skills.md)).
-The studio does not change hooks. Fix is shown greyed out until the Workflow editor exists; problems the screen finds are fixed through the studio once it can.
+The studio does not change hooks. Fix is shown greyed out until the studio can change files; problems the screen finds are fixed through the studio once it can.
 
 Each scenario has an ID (`HOOKS-S1`…). A screen test carries the ID in its name, and `ui/src/scenarios.test.ts` fails when an ID has no test. All flows of the studio: [README](README.md).
 
@@ -54,7 +54,7 @@ Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (names, shar
 - **And** a hook that only blocks has no card and no dot: stopping a call can be its job
 - **When** I open the hook (the card or its line)
 - **Then** the panel shows the text of the last error, or of the last block when there are no errors, and the full command
-- **And** Fix is greyed out until the Workflow editor exists
+- **And** Fix is greyed out until the studio can change files
 
 Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (`isBroken`).
 
@@ -117,7 +117,7 @@ tf 09 rmo Hooks.HookDetails
 
 ### Agentflow: a broken hook, and how it gets fixed
 
-The fix goes through the studio. The Fix button is greyed out until the Workflow editor exists.
+The fix goes through the studio. The Fix button is greyed out until the studio can change files.
 
 ```mermaid
 agentflow-beta TB
@@ -125,7 +125,7 @@ agentflow-beta TB
     problem["An error in the last 30 days?"]@{ shape: decision }
     card["Card in Needs you"]@{ shape: action }
     why["Panel: last error and command"]@{ shape: action }
-    fix["Fix (later: Workflow editor)"]@{ shape: task }
+    fix["Fix (later: when the studio can change files)"]@{ shape: task }
     agent["Agent reads this file, then the hook"]@{ shape: task }
     scen["docs/scenarios/hooks-screen.md"]@{ shape: refdoc }
     done["Nothing to do"]@{ shape: action }

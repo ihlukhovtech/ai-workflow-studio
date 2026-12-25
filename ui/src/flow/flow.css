@@ -1,0 +1,31 @@
+/* Workflow screen. Colour never stands alone: each mark also has a word. */
+.wf h2, .wf h3 { margin: 0; font-size: 14px; } .wf h2 span { margin-left: 8px; font-weight: 400; color: var(--muted); } .wf p { margin: 0; }
+.wf .st-content { gap: 16px; } .wf .st-content > * { flex: none; }
+.wf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .wf-row h2 { min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.st .wf-quiet { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; } .st .wf-quiet:hover { border-color: var(--accent); }
+.st .wf-primary { display: inline-flex; align-items: center; gap: 7px; background: #2f6fd6; border: 1px solid #2f6fd6; color: #fff; border-radius: 8px; padding: 7px 14px; font-weight: 500; } .st .wf-primary:hover:not(:disabled) { background: #3b7ce6; }
+.st .wf-primary:disabled { background: var(--raise); border-color: var(--line); color: var(--muted); cursor: default; } .wf-primary em { font-style: normal; font-size: 12px; }
+.st .wf :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.st .wf-toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 5px 12px; } .st .wf-toggle.on { background: #1d2740; border-color: var(--accent); } .wf-toggle b { font-size: 12px; background: var(--line); border-radius: 999px; padding: 1px 7px; }
+
+.wf-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wf-maps { display: flex; flex-direction: column; gap: 14px; } .wf-maps section { border: 1px solid var(--line); border-radius: 12px; background: #0e1118; overflow: hidden; } .wf-maps section + section { border-color: #35507e; } .wf-maps h2 { padding: 10px 14px 0; }
+.wf-map { height: max(260px, calc((100vh - 270px) / 2)); } .wf-wait { padding: 14px; }
+.wf-tick { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); } .wf-tick input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.wf-rest { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; font-size: 13px; } .wf-rest button { display: inline-flex; align-items: center; gap: 7px; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 3px 9px; overflow-wrap: anywhere; text-align: left; } .wf-rest button:hover { border-color: var(--accent); } .wf-rest small { color: var(--muted); white-space: nowrap; }
+.wf-changed { list-style: none; margin: 8px 0 0; padding: 0; } .wf-changed li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 7px 10px; margin-bottom: 4px; border-left: 3px solid var(--amber); background: var(--panel); font-size: 13.5px; } .wf-changed span { color: var(--muted); }
+.wf-changed .add { border-color: #34d399; } .wf-changed .remove { border-color: #ff7a7a; } .wf-changed .remove b { text-decoration: line-through; } .wf-changed .process { border-color: var(--model); }
+.wf section > h2 + p { margin-top: 8px; } .wf .wf-warn { margin-top: 8px; color: var(--amber); font-size: 13.5px; }
+.wf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 24px; border-top: 1px solid var(--line); background: var(--panel); }
+
+.wf-side { width: 400px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-left: 1px solid var(--line); overflow-y: auto; background: #0e1118; } .wf-side > * { flex: none; }
+.wf-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; } .wf-card:hover { border-color: #3a4357; } .wf-card.on { border-color: var(--accent); background: #151c2b; }
+.st .wf-pick { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 11px 12px 6px; } .wf-pick > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .wf-pick b { font-weight: 600; } .wf-pick .muted { font-size: 13px; }
+.wf-pick i { width: 16px; height: 16px; flex: none; margin-top: 2px; border: 1.5px solid var(--muted); border-radius: 4px; font: 700 11px/14px Inter, system-ui; text-align: center; } .wf-pick i.one { border-radius: 50%; } .on .wf-pick i { background: var(--accent); border-color: var(--accent); color: #0b0d12; }
+.wf-card > p { padding: 0 12px 8px 38px; font-size: 13.5px; } .wf-card footer { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 10px 38px; } .wf-card .st-pill { margin: 0; } .st .wf-card .wf-quiet { padding: 2px 9px; font-size: 13px; }
+.wf-block { display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; } .wf-block > .wf-quiet { align-self: flex-start; } .wf-block dl { margin: 0; } .wf-block dl > div { display: grid; grid-template-columns: 80px 1fr auto; gap: 12px; padding: 5px 0; border-bottom: 1px solid #1d2230; } .wf-block dt { color: var(--muted); } .wf-block dd { margin: 0; }
+.wf-spark { display: block; width: 100%; height: 44px; } .wf-spark rect { fill: #4d90f0; } .wf-spark rect.zero { fill: #333b4d; }
+.wf-form { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; } .wf-form label { display: flex; flex-direction: column; gap: 5px; width: 100%; font-size: 13px; color: var(--muted); } .wf-form .st-seg { flex-wrap: wrap; } .wf-form .st-seg button { padding: 5px 10px; }
+.wf-form :is(select, input, textarea) { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 7px 10px; font: inherit; width: 100%; box-sizing: border-box; }
+@media (max-width: 1100px) { .wf-side { width: 320px; } }
+@media (max-width: 860px) { .wf .st-main { flex-direction: column; overflow-y: auto; } .wf-stage, .wf .st-content { flex: none; overflow: visible; } .wf-side { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; } }

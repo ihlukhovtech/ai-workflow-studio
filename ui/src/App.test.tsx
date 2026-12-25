@@ -47,10 +47,10 @@ describe('SHELL-F3 go to the Workflow spike and back', () => {
 })
 
 describe('SHELL-F4 planned screens', () => {
-  it('SHELL-F4 four planned screens are greyed out with "soon" and do nothing', async () => {
+  it('SHELL-F4 three planned screens are greyed out with "soon" and do nothing', async () => {
     const { user } = await openStudio()
     const soon = menu().getAllByRole('button').filter((b) => (b as HTMLButtonElement).disabled)
-    expect(soon.map((b) => b.textContent)).toEqual(['Workflow editorsoon', 'Runs and testssoon', 'Sessionssoon', 'Pro limitsoon'])
+    expect(soon.map((b) => b.textContent)).toEqual(['Runs and testssoon', 'Sessionssoon', 'Pro limitsoon'])
     await user.click(soon[0])
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Skills')
   })

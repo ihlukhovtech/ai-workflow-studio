@@ -1,6 +1,6 @@
 # User flows of the studio
 
-Status: reference · Checked: 2026-12-24
+Status: reference · Checked: 2026-12-26
 
 All user flows of the studio, screen by screen. One row is one flow: what the owner does and what the studio shows.
 Each screen file has its scenarios in Given / When / Then and 7 Mermaid diagrams: flowchart, sequence, event modeling, agentflow, C4, requirement, use case. Write agentflow as `agentflow-beta` and use case as `usecase-beta`: GitHub draws them only with these keywords.
@@ -30,6 +30,10 @@ Each screen file has its scenarios in Given / When / Then and 7 Mermaid diagrams
 | HOOKS-S1 | [Hooks](hooks-screen.md) | Presses Hooks in the menu | Every hook with runs, errors, blocks and time; full names | `hooks/HooksScreen.test.tsx` |
 | HOOKS-S2 | [Hooks](hooks-screen.md) | Sees a red dot in the menu, opens the broken hook | Why it failed and its command | `hooks/HooksScreen.test.tsx` |
 | HOOKS-S3 | [Hooks](hooks-screen.md) | j / k, Enter, Esc, ⌘K | Focus moves, details open and close | `hooks/HooksScreen.test.tsx` |
+| WORKFLOW-S1 | [Workflow](workflow-screen.md) | Opens Workflow, picks a period and a number | The map of skills in use; what is not on the map is listed below | `flow/WorkflowScreen.test.tsx` |
+| WORKFLOW-S2 | [Workflow](workflow-screen.md) | Clicks a block | Its numbers, what comes before and after it, its edits | `flow/WorkflowScreen.test.tsx` |
+| WORKFLOW-S3 | [Workflow](workflow-screen.md) | Picks suggestions, one or a set | The draft changes, "Now" does not; remembered | `flow/WorkflowScreen.test.tsx` |
+| WORKFLOW-S4 | [Workflow](workflow-screen.md) | Makes an own edit | The form says what is missing, then the edit is in the draft | `flow/WorkflowScreen.test.tsx` |
 | W1 | Workflow spike | Switches the tabs Mermaid / LikeC4 / Archify | The `/do` graph drawn three ways | not covered: the spike's future is open |
 | W2 | Workflow spike | Clicks a node | Step details on the right | not covered: the spike's future is open |
 
