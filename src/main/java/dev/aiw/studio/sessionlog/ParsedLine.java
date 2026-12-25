@@ -7,9 +7,11 @@ public sealed interface ParsedLine {
 
     /**
      * {@code hooks}: hooks that blocked a tool call on this line, usually none.
+     * {@code usage}: tokens of the answer this line belongs to; null for a user line.
      * {@code unknownTag}: the message starts with a tag the parser does not know; null in the usual case.
      */
-    record Event(SessionEvent event, List<HookRecord> hooks, String unknownTag) implements ParsedLine {
+    record Event(SessionEvent event, List<HookRecord> hooks, MessageUsage usage, String unknownTag)
+            implements ParsedLine {
     }
 
     /** A service line that only tells what hooks did. */

@@ -31,14 +31,18 @@ public class SessionLogLoader {
     }
 
     public LoadReport load(Path root) {
+        return load(logFiles(root));
+    }
+
+    LoadReport load(List<Path> files) {
         Run run = new Run();
-        for (Path file : logFiles(root)) {
+        for (Path file : files) {
             run.read(file);
         }
         return run.report();
     }
 
-    private static List<Path> logFiles(Path root) {
+    static List<Path> logFiles(Path root) {
         try (Stream<Path> files = Files.walk(root)) {
             return files.filter(f -> f.toString().endsWith(".jsonl")).filter(Files::isRegularFile).sorted().toList();
         } catch (IOException e) {
@@ -51,6 +55,7 @@ public class SessionLogLoader {
 
         private final List<SessionEvent> batch = new ArrayList<>(BATCH);
         private final List<HookRecord> hooks = new ArrayList<>(BATCH);
+        private final List<MessageUsage> answers = new ArrayList<>(BATCH);
         private final SortedMap<String, Integer> skipped = new TreeMap<>();
         private final SortedMap<String, Integer> malformed = new TreeMap<>();
         private final SortedMap<String, Integer> unknownTags = new TreeMap<>();
@@ -59,6 +64,7 @@ public class SessionLogLoader {
         private int lines;
         private int events;
         private int newEvents;
+        private int newAnswers;
         private int hookLines;
         private int newHooks;
         private Instant newest;
@@ -87,8 +93,12 @@ public class SessionLogLoader {
                     hookLines++;
                     add(found);
                 }
-                case ParsedLine.Event(SessionEvent event, List<HookRecord> found, String unknownTag) -> {
+                case ParsedLine.Event(SessionEvent event, List<HookRecord> found, MessageUsage usage,
+                        String unknownTag) -> {
                     add(found);
+                    if (usage != null) {
+                        answers.add(usage);
+                    }
                     if (unknownTag != null) {
                         unknownTags.merge(unknownTag, 1, Integer::sum);
                     }
@@ -124,11 +134,15 @@ public class SessionLogLoader {
                 newEvents += store.save(batch);
                 batch.clear();
             }
+            if (!answers.isEmpty()) {
+                newAnswers += store.saveUsage(answers);
+                answers.clear();
+            }
         }
 
         LoadReport report() {
             return new LoadReport(files, unreadableFiles, lines, newEvents, events - newEvents,
-                    hookLines, newHooks, skipped, malformed, unknownTags, newest);
+                    newAnswers, hookLines, newHooks, skipped, malformed, unknownTags, newest);
         }
     }
 }

@@ -25,6 +25,13 @@ public class EventStore {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (line_id, position) DO NOTHING""";
 
+    private static final String INSERT_USAGE = """
+            INSERT INTO message_usage
+                (message_id, line_id, model, input_tokens, output_tokens, cache_write_tokens, cache_write_1h_tokens,
+                 cache_read_tokens)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (message_id) DO NOTHING""";
+
     private final JdbcTemplate jdbc;
 
     public EventStore(JdbcTemplate jdbc) {
@@ -41,6 +48,17 @@ public class EventStore {
     public int saveHooks(List<HookRecord> hooks) {
         int[] inserted = jdbc.batchUpdate(INSERT_HOOK, hooks.stream().map(EventStore::row).toList());
         return Arrays.stream(inserted).sum();
+    }
+
+    /** Returns how many answers were new. */
+    public int saveUsage(List<MessageUsage> usage) {
+        int[] inserted = jdbc.batchUpdate(INSERT_USAGE, usage.stream().map(EventStore::row).toList());
+        return Arrays.stream(inserted).sum();
+    }
+
+    private static Object[] row(MessageUsage u) {
+        return new Object[] {u.messageId(), u.lineId(), u.model(), u.input(), u.output(), u.cacheWrite(),
+                u.cacheWrite1h(), u.cacheRead()};
     }
 
     private static Object[] row(HookRecord h) {

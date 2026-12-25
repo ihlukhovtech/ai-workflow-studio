@@ -13,4 +13,4 @@ if [ -z "${CI:-}" ] && command -v createdb >/dev/null; then createdb studio_e2e 
 ./mvnw -B -q -ntp spring-boot:run -Dspring-boot.run.profiles=load \
   -Dspring-boot.run.arguments="--spring.datasource.url=$db --studio.session-logs=$logs"
 exec ./mvnw -B -q -ntp spring-boot:run \
-  -Dspring-boot.run.arguments="--spring.datasource.url=$db --server.port=8081"
+  -Dspring-boot.run.arguments="--spring.datasource.url=$db --server.port=8081 --studio.session-logs=$logs"
