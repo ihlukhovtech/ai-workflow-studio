@@ -28,6 +28,9 @@ public class LineParser {
             "task-notification", "local-command-caveat", "local-command-stdout", "local-command-stderr",
             "bash-input", "bash-stdout", "bash-stderr", "artifact-content-authored-by-others");
 
+    /** The model name on a line that Claude Code wrote itself, for example after an API error. */
+    private static final String NOT_A_MODEL = "<synthetic>";
+
     private final JsonMapper json = new JsonMapper();
 
     public ParsedLine parse(String line) {
@@ -48,8 +51,9 @@ public class LineParser {
             }
             JsonNode content = node.path("message").path("content");
             SkillCall skill = skill(type, content);
+            UUID uuid = UUID.fromString(required(node, "uuid"));
             return new ParsedLine.Event(new SessionEvent(
-                    UUID.fromString(required(node, "uuid")),
+                    uuid,
                     UUID.fromString(required(node, "sessionId")),
                     type,
                     Instant.parse(required(node, "timestamp")),
@@ -59,7 +63,7 @@ public class LineParser {
                     skill,
                     skillCallId(type, content),
                     failedCallId(type, content)), HookLines.ofToolResults(type, node, content),
-                    unknownTag(type, content, skill));
+                    usage(type, uuid, node.path("message")), unknownTag(type, content, skill));
         } catch (IllegalArgumentException | DateTimeException e) {
             // The reason must not quote the value: logs hold private text.
             return new ParsedLine.Malformed("bad or missing field in a line of type " + type);
@@ -95,6 +99,19 @@ public class LineParser {
         return null;
     }
 
+    /** Null when no model wrote the line. A shape we cannot read is malformed: else tokens would be lost silently. */
+    private static MessageUsage usage(String type, UUID lineId, JsonNode message) {
+        JsonNode usage = message.path("usage");
+        if (!type.equals("assistant") || !usage.isObject() || NOT_A_MODEL.equals(text(message, "model"))) {
+            return null;
+        }
+        return new MessageUsage(required(message, "id"), lineId, required(message, "model"),
+                requiredInt(usage, "input_tokens"), requiredInt(usage, "output_tokens"),
+                usage.path("cache_creation_input_tokens").asInt(0),
+                usage.path("cache_creation").path("ephemeral_1h_input_tokens").asInt(0),
+                usage.path("cache_read_input_tokens").asInt(0));
+    }
+
     /** The line does not name the tool, so failures of every tool are kept; SQL picks those of skills. */
     private static String failedCallId(String type, JsonNode content) {
         if (!type.equals("user")) {
@@ -128,6 +145,14 @@ public class LineParser {
             throw new IllegalArgumentException("missing " + field);
         }
         return value;
+    }
+
+    private static int requiredInt(JsonNode node, String field) {
+        JsonNode value = node.path(field);
+        if (!value.isInt()) {
+            throw new IllegalArgumentException("missing " + field);
+        }
+        return value.intValue();
     }
 
     static String text(JsonNode node, String field) {

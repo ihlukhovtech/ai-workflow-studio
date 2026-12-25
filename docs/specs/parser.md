@@ -1,12 +1,12 @@
 # Session log parser
 
-Status: as-built · Checked: 2026-12-23
+Status: as-built · Checked: 2026-12-25
 
 ## Purpose and flow
-Puts Claude Code session logs into PostgreSQL, so that SQL can answer which skills are used, how often and by whom, and how the hooks work.
+Puts Claude Code session logs into PostgreSQL, so that SQL can answer which skills are used, how often and by whom, what a skill call took, and how the hooks work.
 In: every `*.jsonl` under `studio.session-logs` (default `~/.claude/projects`), subagent files included. Each line becomes an event, a hook line, a skipped line or a malformed line.
-Out, in the local database `studio`: table `session_event` (one row per `user` or `assistant` line) and view `skill_catalog` (one row per skill); table `hook_record` (one row per hook a line reports) and view `hook_catalog` (one row per hook and hook event).
-Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It prints a report and exits.
+Out, in the local database `studio`: table `session_event` (one row per `user` or `assistant` line) and view `skill_catalog` (one row per skill); table `hook_record` (one row per hook a line reports) and view `hook_catalog` (one row per hook and hook event); table `message_usage` (one row per answer of the model) and view `skill_call_usage` (one row per skill call).
+Runs by itself while the studio runs: all logs at the start, then every minute the files that changed (`studio.auto-load`, `studio.auto-load-every`). By hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load` prints a report and exits.
 
 ## Statements
 - `PARSER-INV-1` — one log line is one row, however many times and from however many files it is loaded. The key is the `uuid` of the line.
@@ -14,15 +14,21 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 - `PARSER-INV-3` — a built-in command (`/model`, `/clear`) is not a skill call.
 - `PARSER-INV-4` — every line read is in exactly one counter of the report: new, repeated, hook line, skipped or malformed.
 - `PARSER-INV-5` — one run of a hook is one record, however many times it is loaded. A Stop hook is written in two places of the log; only the summary after the turn is counted as a run.
+- `PARSER-INV-6` — the tokens of one answer are counted once, however many lines the answer has and however many times it is loaded. A new load also fills them for events loaded before.
+- `PARSER-INV-7` — a refresh reads only the files that are new or changed since the last one.
 - `PARSER-API-1` — `skill_catalog` has one row per called skill: `last_call_at`, `user_calls` (typed as `/skill`), `model_calls` (the Skill tool), `calls` (both).
 - `PARSER-API-2` — `failed_calls` in `skill_catalog` is the part of `model_calls` whose result was an error. Failed calls stay in `model_calls` and `calls`.
 - `PARSER-API-3` — `hook_catalog` has one row per hook event and command: `runs` written in the logs, `errors` (Claude Code could not use the answer), `blocks` (the hook stopped a call or the end of a turn), `median_ms`, `last_seen_at`, `last_error_at` and `last_message`. An error is counted for the hook that ran in the same call, or for `unknown hook` when no run is found.
+- `PARSER-API-4` — `skill_call_usage` has one row per skill call, for the time until the next call in the session: `output_tokens`, `subagent_output_tokens`, `context_growth` (the fullest context minus the context at the call), `active_seconds` (a pause longer than 5 minutes counts as 5 minutes). Zeros when there is no answer yet.
+- `PARSER-API-5` — the studio loads the logs by itself only when `studio.auto-load` is true.
 - `PARSER-ERR-1` — a line that is not JSON, or has a required field missing or invalid, is reported as malformed and never throws. For a call of the Skill tool the skill name and the call id are required too; for a hook run, the hook event and the command.
 - `PARSER-ERR-2` — the reason of a malformed line does not quote the line: logs hold private text.
 - `PARSER-ERR-3` — a user message stored as plain text that starts with a tag the parser does not know, or with a skill command it cannot read, is loaded and its tag is in the report.
 - `PARSER-ERR-4` — a last line cut in the middle is malformed in this load and is loaded by the next one.
 - `PARSER-ERR-5` — a missing log folder stops the load with an error that names the folder; it is not reported as an empty load.
 - `PARSER-ERR-6` — a log file that cannot be opened is counted as unreadable in the report, and the load goes on with the next file.
+- `PARSER-ERR-7` — an answer whose tokens cannot be read (no answer id, no model, or input or output tokens are not a number) is malformed. A line that Claude Code wrote itself in place of the model is an event without tokens.
+- `PARSER-ERR-8` — a file that could not be read or saved is read again by the next refresh.
 
 ## Decisions
 - Only the needed fields are stored, because logs hold private text and PostgreSQL `text` cannot hold `\u0000`. The price: a new field means emptying `session_event` and loading the logs again, and events whose log files are gone are then lost.
@@ -33,6 +39,10 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 - Failures of every tool are stored, not only of skills, because the result line does not name the tool. The view matches them to skill calls by the tool call id.
 - `skill_catalog` is a view, not a table, because it is then never older than the events.
 - Hooks have a table of their own, because one line can report several hooks, and a new load then fills it without emptying `session_event`.
+- Tokens have a table of their own for the same reason as hooks. It holds no session or time, because `line_id` leads to them in `session_event`.
+- Time is not stored: `skill_call_usage` counts it from the times of the events.
+- Tokens written to the cache for an hour are stored apart, because they have another price and the logs are deleted later.
+- A changed file is read again from its start, because it is simple and repeated lines are stopped by the key. The state of the files is kept in memory, so each start reads all logs once.
 - The text of a hook error or block is stored, cut to 500 characters, because without it the screen shows that a hook failed but not why. The database is local only.
 
 ## Not covered by tests
@@ -42,4 +52,5 @@ Started by hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load`. It pr
 - Message text and skill arguments are not stored — the tables have no column for them; no test guards it. Paths are stored only inside a hook command or a hook message.
 - The log format is not documented by Claude Code. Tests use made-up lines in the same shape, so a format change shows only in the report of a real load.
 - Limits of the numbers: a skill that was never called is not in the catalog; logs deleted before the first load are not counted; `demo` and `pack:demo` are two skills; a failed skill typed by the person is not seen, because its line has no result.
+- Limits of `skill_call_usage`: the logs do not say when a skill ends, so work after it, before the next call, is counted too; work of a background subagent goes to the call that was the latest at that moment.
 - Limits of the hook numbers: a quiet hook other than Stop leaves no run in the logs, so it can have blocks and no runs; a hook that left no trace is not listed; when two hooks run in one call, an error is given to the first command by name.

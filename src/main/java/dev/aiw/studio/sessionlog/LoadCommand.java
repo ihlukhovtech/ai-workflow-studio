@@ -29,12 +29,13 @@ class LoadCommand implements CommandLineRunner {
                 lines         %d
                 new events    %d
                 repeated      %d
+                new answers   %d
                 hook lines    %d (new records %d)
                 malformed     %s
                 unknown tags  %s
                 skipped types %s
                 newest event  %s
-                """, root, r.files(), r.unreadableFiles(), r.lines(), r.newEvents(), r.repeated(),
+                """, root, r.files(), r.unreadableFiles(), r.lines(), r.newEvents(), r.repeated(), r.newAnswers(),
                 r.hookLines(), r.newHooks(),
                 r.malformed(), r.unknownTags(), r.skipped(), r.newest());
     }
