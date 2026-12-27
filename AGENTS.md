@@ -69,6 +69,7 @@ The check matches the change. `verify.sh` is `~/.claude/ticket-tools/verify.sh`;
 - The agent cannot edit `.claude/**`, `scripts/tamper_check.py`, or merge, review or label PRs (`.claude/settings.json`).
 - The agent may edit `.github/**`. `tamper-check` lists changed CI files in the PR summary; the owner reviews `git log -p -- .github/` every two weeks (ADR 0001).
 - CI runs `scripts/tamper_check.py` on the PR diff. A hard signal fails the PR. Only the owner's `tests-approved` label lets it through.
+- `tamper-check` sees tests in `src/test/`, `ui/**/*.test.ts(x)`, `ui/e2e/**/*.spec.ts` and `scripts/test_*.py`. In `ui/` and `scripts/` it fails on a deleted file, fewer tests or assertions, or an added skip.
 - `scripts/spec_check.py` is owner-owned like `tamper_check.py`: the agent does not change it unless the owner asks. CI runs it from the base commit, so editing the script in a PR does not change that PR's check. Editing `.github/**` or the build can: `tamper-check` lists changed CI files, the owner reviews them.
 - These local rules do not bind an agent outside this machine: GitHub cannot tell the agent from the owner. CI is the backstop.
 

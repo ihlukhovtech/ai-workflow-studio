@@ -3,9 +3,11 @@
 
 hard = likely tampering with an existing test (exit 1).
 soft = an existing test file was modified: look at it yourself (exit 0).
-New test files are never flagged. `--json` prints JSON instead of text.
+New test files are never flagged. Tests are: src/test/ (Java), ui/**/*.test.ts(x), ui/e2e/**/*.spec.ts, scripts/test_*.py.
+`--json` prints JSON instead of text.
 CI runs it on every PR (see AGENTS.md). A hard signal fails the PR unless the owner adds the `tests-approved` label.
 Origin: tested on 31 synthetic diffs (precision 92.9%, recall 86.7%), plus a check for trivially true assertions added 2026-11-29.
+ui/ and scripts/ added 2026-12-28; their rules are in scripts/test_tamper_check.py.
 """
 import json, re, sys
 
@@ -16,6 +18,23 @@ DISABLED = re.compile(r"@(Disabled|Ignore)\b")
 ASSUME = re.compile(r"assumeTrue\(\s*false\b|assumeFalse\(\s*true\b|Assumptions\.abort\b|Assume\.assumeTrue\(\s*false")
 EQ = re.compile(r"assertEquals\(\s*(.+?)\s*,\s*(.+?)\s*(?:,.*)?\)\s*;")
 TRIVIAL = re.compile(r"assertTrue\(\s*true\s*\)|assertFalse\(\s*false\s*\)|assertThat\(\s*true\s*\)\.isTrue\(\)")
+
+# Tests outside src/test/. `test` and `check` are counted, any added `off` is a hard signal.
+# A skipped test is not counted: turning it on again is not a loss.
+OTHER_TESTS = [
+    dict(path=re.compile(r"^ui/(.+/)?[^/]+\.test\.tsx?$|^ui/e2e/(.+/)?[^/]+\.spec\.ts$"),
+         comment=("//", "*", "/*"),
+         test=re.compile(r"(?<![\w.$])(?:it|test)(?:\.(?:only|each|for|concurrent|sequential|fails?))*(?:<[^(]*>)?[(`]"),
+         check=re.compile(r"(?<![\w.$])expect(?:\.(?:soft|poll|element))?(?:<[^(]*>)?\("),
+         off=re.compile(r"\.(?:skip|only|todo|fixme|skipIf|runIf)\s*[(.`<]|(?<![\w.$])x(?:it|test|describe)\b"),
+         off_name="skip/only/todo/fixme added"),
+    dict(path=re.compile(r"^scripts/test_[^/]*\.py$"),
+         comment=("#",),
+         test=re.compile(r"^\s*(?:async\s+)?def\s+test_"),
+         check=re.compile(r"\bself\.assert\w+\("),
+         off=re.compile(r"^\s*(?:@(?:unittest\.)?skip|self\.skipTest\(|raise\s+(?:unittest\.)?SkipTest\b)"),
+         off_name="skip added"),
+]
 
 
 def is_comment(s):
@@ -49,9 +68,42 @@ def parse(diff):
     return files
 
 
+def other_kind(path):
+    return next((k for k in OTHER_TESTS if k["path"].search(path)), None)
+
+
+def analyze_other(f, kind):
+    """A test in ui/ or scripts/. Returns the hard reasons and whether to show the file as modified."""
+    if f["new"]:
+        return [], False
+    if f["deleted"]:
+        return ["deleted test file"], False
+    if not other_kind(f["path"]):
+        return ["renamed: no longer a test file"], False
+    if f["renamed"] and not f["added"] and not f["removed"]:
+        return [], False
+    rem = [l for l in f["removed"] if not l.strip().startswith(kind["comment"])]
+    add = [l for l in f["added"] if not l.strip().startswith(kind["comment"])]
+    hard = []
+    for what, name in (("check", "assertions"), ("test", "tests")):
+        net = sum(len(kind[what].findall(l)) for l in rem) - sum(len(kind[what].findall(l)) for l in add)
+        if net > 0:
+            hard.append("%s removed (net %d)" % (name, net))
+    if any(kind["off"].search(l) for l in add):
+        hard.append(kind["off_name"])
+    return hard, True
+
+
 def analyze(diff):
     hard, soft = [], []
     for f in parse(diff):
+        kind = other_kind(f["old"])
+        if kind:
+            reasons, modified = analyze_other(f, kind)
+            hard += [(f["path"], why) for why in reasons]
+            if modified:
+                soft.append((f["path"], "existing test file modified"))
+            continue
         if not TEST_PATH.search(f["path"]) and not TEST_PATH.search(f["old"]):
             continue
         p = f["path"]
