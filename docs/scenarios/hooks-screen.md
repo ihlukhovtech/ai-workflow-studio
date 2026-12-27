@@ -1,6 +1,6 @@
 # Hooks screen: user scenarios
 
-Status: reference · Checked: 2026-12-26
+Status: reference · Checked: 2026-12-28
 Code: `ui/src/hooks/**`
 Diagrams are actual after PR #23 on 2026-12-25 23:39:31
 
@@ -43,7 +43,7 @@ flowchart TD
 - **Given** the logs hold no hooks
 - **Then** the screen shows the command to load the logs
 
-Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (names, share of errors, loading). The wrapping and the narrow window are checked by eye.
+Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (names, share of errors, loading), `ui/e2e/hooks.spec.ts` (the numbers, from the logs to the screen). The wrapping and the narrow window are checked by eye.
 
 ### HOOKS-S2. Find a broken hook and see why
 - **Given** a hook had an error in the last 30 days
@@ -56,7 +56,7 @@ Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (names, shar
 - **Then** the panel shows the text of the last error, or of the last block when there are no errors, and the full command
 - **And** Fix is greyed out until the studio can change files
 
-Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (`isBroken`).
+Tests: `hooks/HooksScreen.test.tsx` (screen), `hooks/hooks.test.ts` (`isBroken`), `ui/e2e/hooks.spec.ts` (a click on the line; the card and the red dot depend on the date of the run and are not in it).
 
 ### HOOKS-S3. Move with the keyboard
 - **When** I press j / ↓ or k / ↑
