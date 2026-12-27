@@ -1,6 +1,6 @@
 # User flows of the studio
 
-Status: reference · Checked: 2026-12-27
+Status: reference · Checked: 2026-12-28
 
 All user flows of the studio, screen by screen. One row is one flow: what the owner does and what the studio shows.
 Each screen file has its scenarios in Given / When / Then and 7 Mermaid diagrams: flowchart, sequence, event modeling, agentflow, C4, requirement, use case. Write agentflow as `agentflow-beta` and use case as `usecase-beta`: GitHub draws them only with these keywords.
@@ -27,8 +27,8 @@ Each screen file has its scenarios in Given / When / Then and 7 Mermaid diagrams
 | SKILLS-S6 | [Skills](skills-screen.md) | Opens a skill, drags the panel edge | Details, width 280–720 px remembered | `skills/SkillsScreen.test.tsx` |
 | SKILLS-S7 | [Skills](skills-screen.md) | ⌘B, ⌘K and a command | Menu folds; palette runs the command | `skills/SkillsScreen.test.tsx` |
 | SKILLS-S8 | [Skills](skills-screen.md) | Opens with the server down or an empty database | A message and the command to fix it | `skills/SkillsScreen.test.tsx` |
-| HOOKS-S1 | [Hooks](hooks-screen.md) | Presses Hooks in the menu | Every hook with runs, errors, blocks and time; full names | `hooks/HooksScreen.test.tsx` |
-| HOOKS-S2 | [Hooks](hooks-screen.md) | Sees a red dot in the menu, opens the broken hook | Why it failed and its command | `hooks/HooksScreen.test.tsx` |
+| HOOKS-S1 | [Hooks](hooks-screen.md) | Presses Hooks in the menu | Every hook with runs, errors, blocks and time; full names | `hooks/HooksScreen.test.tsx`, `ui/e2e/hooks.spec.ts` |
+| HOOKS-S2 | [Hooks](hooks-screen.md) | Sees a red dot in the menu, opens the broken hook | Why it failed and its command | `hooks/HooksScreen.test.tsx`, `ui/e2e/hooks.spec.ts` |
 | HOOKS-S3 | [Hooks](hooks-screen.md) | j / k, Enter, Esc, ⌘K | Focus moves, details open and close | `hooks/HooksScreen.test.tsx` |
 | WORKFLOW-S1 | [Workflow](workflow-screen.md) | Opens Workflow, picks a period and a number | The map of skills in use; what is not on the map is listed below | `flow/WorkflowScreen.test.tsx`, `ui/e2e/workflow.spec.ts` |
 | WORKFLOW-S2 | [Workflow](workflow-screen.md) | Clicks a block | Its numbers, what comes before and after it, its edits | `flow/WorkflowScreen.test.tsx`, `ui/e2e/workflow.spec.ts` |
