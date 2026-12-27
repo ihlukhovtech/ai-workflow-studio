@@ -5,8 +5,9 @@ Playwright TypeScript (`AGENTS.md`, "Test levels"). The real UI, API and Postgre
 | File | What it shows |
 |---|---|
 | `main-path.spec.ts` | The key path of slice 1: open the studio → "With failures" → a skill's details (SKILLS-S1, S3, S6) |
+| `workflow.spec.ts` | The Workflow screen: the maps are drawn, a click on a block opens its numbers, an edit changes the draft and not "Now" (WORKFLOW-S1, S2, S3) |
 | `diagrams.spec.ts` | Every Mermaid block in `docs/scenarios/` is drawn by the Mermaid of `ui/` in a browser |
-| `fixtures/logs/` | Made-up session logs in the shape of `LogLines.java`. No real session data |
+| `fixtures/logs/` | Made-up session logs in the shape of `LogLines.java`; hook lines in the shape of `HookCatalogTest.java`. No real session data |
 | `backend.sh` | Loads the logs (profile `load`) into `studio_e2e`, then serves the API on :8081 |
 | `mermaid.html` | A blank page with Mermaid, for `diagrams.spec.ts`. Not in the production build |
 

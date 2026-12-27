@@ -1,6 +1,6 @@
 # Workflow screen: user scenarios
 
-Status: reference · Checked: 2026-12-26
+Status: reference · Checked: 2026-12-27
 Code: `ui/src/flow/**`
 Diagrams are actual after PR #23 on 2026-12-25 23:39:31
 
@@ -45,7 +45,7 @@ flowchart TD
 - **Given** the server does not answer
 - **Then** the screen says "The workflow did not load" and shows the command to start the studio
 
-Tests: `flow/WorkflowScreen.test.tsx` (screen), `flow/flow.test.ts` (logic). The drawn maps are checked by eye: LikeC4 needs a real browser.
+Tests: `flow/WorkflowScreen.test.tsx` (screen), `flow/flow.test.ts` (logic). The drawn maps need a real browser: `ui/e2e/workflow.spec.ts`.
 
 ### WORKFLOW-S2. See the numbers of one block
 - **When** I click a block on a map or in "Not on the map"
@@ -56,7 +56,7 @@ Tests: `flow/WorkflowScreen.test.tsx` (screen), `flow/flow.test.ts` (logic). The
 - **When** I press "All suggestions"
 - **Then** the list of suggestions is back
 
-Tests: `flow/WorkflowScreen.test.tsx`.
+Tests: `flow/WorkflowScreen.test.tsx` (screen), `ui/e2e/workflow.spec.ts` (a click on the drawn map).
 
 ### WORKFLOW-S3. Pick suggestions
 - **Given** a script, not an AI, found numbers that stand out: a failing hook or skill, two skills used as one habit, a skill that fills the context or writes many tokens
@@ -69,7 +69,7 @@ Tests: `flow/WorkflowScreen.test.tsx`.
 - **Then** only the last pick stays, so I know what caused a difference
 - **And** the picks are remembered in the browser
 
-Tests: `flow/WorkflowScreen.test.tsx` (screen), `flow/flow.test.ts` (logic).
+Tests: `flow/WorkflowScreen.test.tsx` (screen), `flow/flow.test.ts` (logic), `ui/e2e/workflow.spec.ts` (the drawn maps).
 
 ### WORKFLOW-S4. Make my own edit
 - **When** I press "Make my own edit"
