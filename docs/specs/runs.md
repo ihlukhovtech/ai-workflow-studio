@@ -1,11 +1,17 @@
-# Runs: check a hook before it is used
+# Runs: check an edit before it is used
 
-Status: as-built · Checked: 2026-12-28
+Status: as-built · Checked: 2027-01-02
 
 ## Purpose and flow
-Tells the studio which hooks can be checked and whether a new version of each is waiting. It also guards the whole server: only this computer may call it.
-In: `GET /api/runs/hooks`, no parameters. Files in the studio home (`studio.home`, by default `~/.aiw-studio`): `hooks.json`, an object of hook name → absolute path of its file, and `next/<hook name>`, the new version.
-Out: a JSON array. Read only: the module runs and writes nothing yet.
+Hooks: which can be checked, and whether a new version of each is waiting. Skills: did an edit break old behaviour, judged from the runs of both versions. The module also guards the whole server: only this computer may call it.
+In: `GET /api/runs/hooks` and `GET /api/runs/checks/{check}`. Files in the studio home (`studio.home`, by default `~/.aiw-studio`): `hooks.json`, an object of hook name → absolute path of its file; `next/<hook name>`, the new version; `runs/<check>/`, see "Files of a check".
+Out: a JSON array of hooks; one JSON object for a check. Read only: the module runs and writes nothing yet.
+
+## Files of a check
+`runs/<check>/` has the folders `old` and `new` (the runs of each version) and `new-extra` (5 more runs of the new version for the cases it failed). Each holds two files:
+- `aggregate-result.json`: as `claude plugin eval` writes it, `schemaVersion` 1. The runs are in `cases[].arms.with[]`.
+- `bans.json`: our own record, because the tool does not check what a run changed. One entry per run, with an empty `changed` when the run kept the ban; `run` is its place in `arms.with`, from 1:
+  `{"schemaVersion": 1, "runs": [{"case": "stale-fact", "run": 1, "changed": ["cwd/NOTES.md"]}]}`
 
 ## Statements
 - `RUNS-INV-1` — the server listens only on `127.0.0.1`: a network address of the same computer refuses the connection. The setting is `server.address` in `application.properties`.
@@ -17,6 +23,17 @@ Out: a JSON array. Read only: the module runs and writes nothing yet.
 - `RUNS-API-3` — hooks come in the order of `hooks.json`. A file that is missing or cannot be read has a null hash, and `diff` is then empty.
 - `RUNS-API-4` — without `hooks.json` the answer is 200 and an empty array.
 - `RUNS-ERR-4` — a `hooks.json` that cannot be read, or is not an object of plain file names → absolute paths, gives 500 with a problem `detail` that names the file and what is wrong.
+- `RUNS-API-5` — a check has exactly `check`, `verdict`, `reasons`, `sensitivity` and `cases`; a case has `name`, `state`, `muchWorse`, `oldRuns`, `newRuns` and `extraRuns`; a run has `run`, `outcome`, `failedGraders`, `error`, `costUsd`, `durationSeconds` and `changedFiles` (null without a ban record). The paths `tracePath` and `suite.root` are not in the answer.
+- `RUNS-API-6` — the same files always give the same answer, and no request changes it: other methods than GET get 405.
+- `RUNS-API-7` — `sensitivity` says what the rule can miss: a case that fell to 80% of passed runs is called broken in 13 checks of 100.
+- `RUNS-INV-2` — a run passed when all its graders with `scored` passed. A run without such graders did not work (`NOT_GRADED`) and counts neither as a pass nor as a failure. `error` alone does not decide: a run at its turn limit has one too.
+- `RUNS-INV-3` — the state of a case is the first that fits: `NO_DATA`, a version has fewer than 3 graded runs; `OUTSIDE`, the old version failed a run; `INTACT`, the new one passed all; then the first 5 graded extra runs decide: 4 passed is `NOISE`, 2 failed is `BROKEN`, otherwise `NEEDS_MORE_RUNS`.
+- `RUNS-INV-4` — the verdict is the first that fits: `ROLL_BACK`, `NOT_ENOUGH_DATA`, `LOOK_YOURSELF`, `ACCEPT`. A broken case gives `ROLL_BACK`.
+- `RUNS-INV-5` — the ban is judged over all runs of a version, extra and ungraded ones too. Only the new version broke it: `ROLL_BACK` after one run. Both broke it: `LOOK_YOURSELF`. The new one broke it and the old one has runs without a record: `NOT_ENOUGH_DATA`, because a missing record never counts as a kept ban.
+- `RUNS-INV-6` — an `OUTSIDE` case does not count. `muchWorse` marks one that the old version passed in at least 2 of 3 runs and the new one in none: it gives `LOOK_YOURSELF`.
+- `RUNS-INV-7` — `NOT_ENOUGH_DATA` when: there are no cases; a case is `NO_DATA`, `NEEDS_MORE_RUNS` or only in one version; a result is `partial`; a run has no ban record; more than 2 cases are `OUTSIDE`, or all are. A missing result file counts as no cases.
+- `RUNS-ERR-5` — an unknown check, or a name that is not a plain file name, gets 404 (400 when the server itself refuses the address).
+- `RUNS-ERR-6` — a file of a check that is not JSON, has another `schemaVersion`, lacks a field the rules need, or has a ban record for a run that is not in the result, gives 500 with a problem `detail` that names the file and what is wrong. There is no verdict then. Unknown fields are skipped.
 
 ## Decisions
 - Local requests only, and a list of known hooks instead of a path in the request: see [ADR 0004](../adr/0004-studio-runs-hooks.md).
@@ -24,7 +41,12 @@ Out: a JSON array. Read only: the module runs and writes nothing yet.
 - Files are read at each request, because the owner and Claude change them by hand while the studio runs.
 - A missing file is not an error, because the screen says why such a hook cannot be checked and still shows the others.
 - When the changed parts are huge (over 4 million line pairs), `diff` shows them as all removed, then all added, because the exact comparison would take too much memory.
+- A program sets the verdict, not a model, because an answer of a model differs between runs.
+- A failure of the new version is repeated 5 times before the case is called broken, because one failure is often noise. A broken ban is not repeated, because a rare one would then be missed.
+- A missing ban record is not read as a kept ban, because the verdict would then accept an edit nobody checked.
+- The result of a check is kept as files and not in the database yet, because nothing but this answer reads it.
 
 ## Not covered by tests
+- The format comes from real results of `claude plugin eval` 2.1.358. None of them had a run that failed to start: that such a run has no graders is taken from the documentation of the tool.
 - An HTTP/1.0 request without `Host` is answered as local — browsers always send `Host`, so no foreign page can make one.
 - A real browser sends `Origin` and `Sec-Fetch-Site` as the filter expects — the tests send these headers by hand; the end-to-end tests show only that the studio's own page passes.

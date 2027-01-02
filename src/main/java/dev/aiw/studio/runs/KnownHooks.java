@@ -67,8 +67,7 @@ class KnownHooks {
 
     /** The name is also a file name in next/, so it must not lead out of that folder. */
     private static String name(String name) {
-        if (name.isBlank() || name.equals(".") || name.equals("..") || name.contains("/") || name.contains("\\")
-                || name.indexOf('\0') >= 0) {
+        if (!PlainFileName.is(name)) {
             throw new BrokenHooksJson("\"" + name + "\" is not a plain file name", null);
         }
         return name;
