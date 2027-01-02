@@ -91,6 +91,13 @@
 			<version>${allure.version}</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- Property tests. 1.9.3 on purpose: 1.10 prints text addressed to AI agents into the test log -->
+		<dependency>
+			<groupId>net.jqwik</groupId>
+			<artifactId>jqwik</artifactId>
+			<version>1.9.3</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

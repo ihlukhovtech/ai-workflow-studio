@@ -1,2 +1,2 @@
-/** Checks a new version of a hook against the old one. Read docs/adr/0004-studio-runs-hooks.md first. */
+/** Checks an edit before it is used: hooks and skills. Read docs/adr/0004-studio-runs-hooks.md first. */
 package dev.aiw.studio.runs;
