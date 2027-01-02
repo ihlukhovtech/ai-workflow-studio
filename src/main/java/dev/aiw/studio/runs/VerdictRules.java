@@ -74,8 +74,11 @@ final class VerdictRules {
         if (passed(deciding) >= EXTRA_PASSES_NEEDED) {
             return State.NOISE;
         }
-        return deciding.size() - passed(deciding) > EXTRA_RUNS - EXTRA_PASSES_NEEDED ? State.BROKEN
-                : State.NEEDS_MORE_RUNS;
+        return tooManyFailed(deciding) ? State.BROKEN : State.NEEDS_MORE_RUNS;
+    }
+
+    private static boolean tooManyFailed(List<EvalRun> deciding) {
+        return deciding.size() - passed(deciding) > EXTRA_RUNS - EXTRA_PASSES_NEEDED;
     }
 
     /** Only the first five count, so running on until enough runs pass does not help. */
@@ -145,6 +148,12 @@ final class VerdictRules {
         if (banOfNew(cases) == Ban.BROKEN && banOfOld(cases) == Ban.BROKEN) {
             reasons.add("Both versions broke the ban, the new one in " + whereBroken(cases) + ".");
         }
+        // nobody had to repeat this case, but its failures are there, so they must not get lost
+        cases.stream().filter(result -> result.state() == State.INTACT && tooManyFailed(deciding(result.extraRuns())))
+                .forEach(result -> reasons.add(
+                        "Case %s passed %d of %d runs of the new version, but then only %d of %d extra ones.".formatted(
+                                result.name(), passed(result.newRuns()), graded(result.newRuns()),
+                                passed(deciding(result.extraRuns())), deciding(result.extraRuns()).size())));
         cases.stream().filter(CaseResult::muchWorse).forEach(result -> reasons.add(
                 "Case %s does not count, but the old version passed it %d times of %d and the new one never.".formatted(
                         result.name(), passed(result.oldRuns()), graded(result.oldRuns()))));

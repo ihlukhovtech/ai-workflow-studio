@@ -166,6 +166,26 @@ class VerdictRulesTest {
                 + counted + " extra ones.");
     }
 
+    @ParameterizedTest(name = "extra {0}: {1}")
+    @CsvSource({"FFFFF, LOOK_YOURSELF", "FF, LOOK_YOURSELF", "PPPFXF, LOOK_YOURSELF", "PPPPF, ACCEPT",
+            "PPPPPFF, ACCEPT"})
+    @Tag("RUNS-INV-8")
+    void failedExtraRunsOfAnIntactCaseAreAReasonToLook(String extra, Verdict verdict) {
+        CheckResult result = VerdictRules.of("x", version("a PPP"), version("a PPP"), version("a " + extra));
+
+        assertThat(result.verdict()).isEqualTo(verdict);
+        assertThat(result.cases()).singleElement().extracting(CheckResult.CaseResult::state).isEqualTo(State.INTACT);
+    }
+
+    @Test
+    @Tag("RUNS-INV-8")
+    void reasonToLookCountsTheExtraRuns() {
+        CheckResult result = VerdictRules.of("x", version("a PPP"), version("a PPP"), version("a FFFFF"));
+
+        assertThat(result.reasons()).containsExactly(
+                "Case a passed 3 of 3 runs of the new version, but then only 0 of 5 extra ones.");
+    }
+
     @Test
     @Tag("RUNS-API-7")
     void sensitivityIsWhatTheRuleGives() {

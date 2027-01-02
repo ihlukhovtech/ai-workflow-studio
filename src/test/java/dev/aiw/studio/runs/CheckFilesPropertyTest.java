@@ -71,6 +71,10 @@ class CheckFilesPropertyTest {
                 String extra = graded(runs.extra());
                 assertThat(passed(extra.substring(0, Math.min(5, extra.length())))).isGreaterThanOrEqualTo(4);
             });
+            assertThat(cases).filteredOn(runs -> !outside.contains(runs)).allSatisfy(runs -> {
+                String five = graded(runs.extra()).substring(0, Math.min(5, graded(runs.extra()).length()));
+                assertThat(five.length() - passed(five)).isLessThanOrEqualTo(1);
+            });
         }
         assertThat(result.reasons()).isNotEmpty();
         // without these the checks above could be skipped in every try and nobody would see it
@@ -132,7 +136,8 @@ class CheckFilesPropertyTest {
     Arbitrary<List<Runs>> checks() {
         Arbitrary<String> good = letters(60, 3, 4);
         Arbitrary<String> any = letters(3, 0, 6);
-        Arbitrary<Runs> intact = Combinators.combine(good, good).as((old, next) -> new Runs(old, next, ""));
+        Arbitrary<Runs> intact = Combinators.combine(good, good,
+                Arbitraries.frequencyOf(Tuple.of(4, Arbitraries.just("")), Tuple.of(1, letters(4, 1, 6)))).as(Runs::new);
         Arbitrary<Runs> failed = Combinators.combine(good, Arbitraries.of("PPF", "FPP", "FFF"), letters(12, 3, 7))
                 .as(Runs::new);
         Arbitrary<Runs> outside = Combinators.combine(Arbitraries.of("PPF", "PFF", "FFF"),
