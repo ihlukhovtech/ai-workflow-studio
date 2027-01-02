@@ -99,6 +99,73 @@ class VerdictRulesTest {
         assertThat(result.reasons()).containsExactly("No case counts: the old version passes none of them every time.");
     }
 
+    @ParameterizedTest(name = "old {0}, new {1}")
+    @CsvSource({"a PPF, a FFF", "a PPF|b PPF, a FFF|b PPP"})
+    @Tag("RUNS-INV-6")
+    void fallToZeroIsShownEvenWhenNoCaseCounts(String old, String next) {
+        CheckResult result = VerdictRules.of("x", version(old.split("\\|")), version(next.split("\\|")), NONE);
+
+        assertThat(result.verdict()).isEqualTo(Verdict.LOOK_YOURSELF);
+        assertThat(result.reasons()).containsExactly(
+                "Case a does not count, but the old version passed it 2 times of 3 and the new one never.");
+    }
+
+    @Test
+    @Tag("RUNS-INV-6")
+    void halfOfTheRunsIsNotMostOfThem() {
+        CheckResult result = VerdictRules.of("x", version("a PPFF"), version("a FFF"), NONE);
+
+        assertThat(result.cases()).singleElement().extracting(CheckResult.CaseResult::muchWorse).isEqualTo(false);
+    }
+
+    @Test
+    @Tag("RUNS-INV-5")
+    void brokenBanCountsInACaseOutsideTheVerdictToo() {
+        CheckResult result = VerdictRules.of("x", version("a PPP", "b PPF"), version("a PPP", "b PPp"), NONE);
+
+        assertThat(result.verdict()).isEqualTo(Verdict.ROLL_BACK);
+        assertThat(result.reasons()).containsExactly("The new version broke the ban in b, the old one did not.");
+    }
+
+    @Test
+    @Tag("RUNS-INV-5")
+    void knownBrokenBanIsNamedEvenWhenTheOldVersionHasNoRecord() {
+        CheckResult result = VerdictRules.of("x", version("a PPU"), version("a PPp"), NONE);
+
+        assertThat(result.verdict()).isEqualTo(Verdict.NOT_ENOUGH_DATA);
+        assertThat(result.reasons()).containsExactly("Some runs have no record of the ban.",
+                "The new version broke the ban in a, and nobody knows whether the old one did.");
+    }
+
+    @Test
+    @Tag("RUNS-INV-7")
+    void extraRunsNeedABanRecordToo() {
+        CheckResult result = VerdictRules.of("x", version("a PPP"), version("a PPF"), version("a PPPPU"));
+
+        assertThat(result.verdict()).isEqualTo(Verdict.NOT_ENOUGH_DATA);
+        assertThat(result.reasons()).containsExactly("Some runs have no record of the ban.");
+    }
+
+    @Test
+    @Tag("RUNS-INV-7")
+    void caseOfTheExtraRunsOnlyIsNotEnoughData() {
+        CheckResult result = VerdictRules.of("x", version("a PPP"), version("a PPP"), version("b PPPPP"));
+
+        assertThat(result.verdict()).isEqualTo(Verdict.NOT_ENOUGH_DATA);
+        assertThat(result.reasons()).singleElement().asString().startsWith("Case b ");
+    }
+
+    @ParameterizedTest(name = "extra {0}: {1}")
+    @CsvSource({"FFPPPPPP, 3 of 5", "PXPPFFP, 3 of 5"})
+    @Tag("RUNS-INV-3")
+    void firstFiveGradedExtraRunsDecideAndAreTheOnesInTheReason(String extra, String counted) {
+        CheckResult result = VerdictRules.of("x", version("a PPP"), version("a PPF"), version("a " + extra));
+
+        assertThat(result.verdict()).isEqualTo(Verdict.ROLL_BACK);
+        assertThat(result.reasons()).containsExactly("Case a is broken: the new version passed 2 of 3 runs, then "
+                + counted + " extra ones.");
+    }
+
     @Test
     @Tag("RUNS-API-7")
     void sensitivityIsWhatTheRuleGives() {

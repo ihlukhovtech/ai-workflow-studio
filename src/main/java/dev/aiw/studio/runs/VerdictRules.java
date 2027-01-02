@@ -70,13 +70,17 @@ final class VerdictRules {
         if (passed(next) == graded(next)) {
             return State.INTACT;
         }
-        // only the first five count, so running on until enough runs pass does not help
-        List<EvalRun> deciding = extra.stream().filter(EvalRun::graded).limit(EXTRA_RUNS).toList();
+        List<EvalRun> deciding = deciding(extra);
         if (passed(deciding) >= EXTRA_PASSES_NEEDED) {
             return State.NOISE;
         }
         return deciding.size() - passed(deciding) > EXTRA_RUNS - EXTRA_PASSES_NEEDED ? State.BROKEN
                 : State.NEEDS_MORE_RUNS;
+    }
+
+    /** Only the first five count, so running on until enough runs pass does not help. */
+    private static List<EvalRun> deciding(List<EvalRun> extra) {
+        return extra.stream().filter(EvalRun::graded).limit(EXTRA_RUNS).toList();
     }
 
     private static List<String> reasonsToRollBack(List<CaseResult> cases) {
@@ -88,7 +92,7 @@ final class VerdictRules {
         cases.stream().filter(result -> result.state() == State.BROKEN).forEach(result -> reasons.add(
                 "Case %s is broken: the new version passed %d of %d runs, then %d of %d extra ones.".formatted(
                         result.name(), passed(result.newRuns()), graded(result.newRuns()),
-                        passed(result.extraRuns()), graded(result.extraRuns()))));
+                        passed(deciding(result.extraRuns())), deciding(result.extraRuns()).size())));
         return reasons;
     }
 
@@ -105,14 +109,19 @@ final class VerdictRules {
             if (result.state() == State.NEEDS_MORE_RUNS) {
                 reasons.add("Case %s failed, and its extra runs do not decide yet.".formatted(result.name()));
             } else if (result.state() == State.NO_DATA) {
-                reasons.add(whyNoData(result));
+                reasons.add(whyNoData(result, old, next));
             }
         }
         if (cases.stream().flatMap(VerdictRules::allRuns).anyMatch(run -> run.changedFiles() == null)) {
             reasons.add("Some runs have no record of the ban.");
+            if (banOfNew(cases) == Ban.BROKEN && banOfOld(cases) == Ban.UNKNOWN) {
+                reasons.add("The new version broke the ban in " + whereBroken(cases)
+                        + ", and nobody knows whether the old one did.");
+            }
         }
         long outside = cases.stream().filter(result -> result.state() == State.OUTSIDE).count();
-        if (outside == cases.size()) {
+        // a fall to zero is a reason to look, so it must not hide behind "no case counts"
+        if (outside == cases.size() && cases.stream().noneMatch(CaseResult::muchWorse)) {
             reasons.add("No case counts: the old version passes none of them every time.");
         } else if (outside > MOST_CASES_OUTSIDE) {
             reasons.add("%d cases do not count, because the old version does not pass them every time; at most %d may."
@@ -121,10 +130,11 @@ final class VerdictRules {
         return reasons;
     }
 
-    private static String whyNoData(CaseResult result) {
-        if (result.oldRuns().isEmpty() != result.newRuns().isEmpty()) {
-            return "Case %s is only in the result of the %s version.".formatted(result.name(),
-                    result.newRuns().isEmpty() ? "old" : "new");
+    private static String whyNoData(CaseResult result, VersionRuns old, VersionRuns next) {
+        boolean inOld = old.cases().containsKey(result.name());
+        boolean inNew = next.cases().containsKey(result.name());
+        if (inOld != inNew) {
+            return "Case %s is only in the result of the %s version.".formatted(result.name(), inOld ? "old" : "new");
         }
         return "Case %s has too few graded runs: %d of the old version, %d of the new one; %d are needed.".formatted(
                 result.name(), graded(result.oldRuns()), graded(result.newRuns()), RUNS_NEEDED);

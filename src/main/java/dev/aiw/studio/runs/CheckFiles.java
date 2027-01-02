@@ -13,6 +13,7 @@ import java.util.TreeSet;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -94,12 +95,23 @@ class CheckFiles {
                 }
             }
         }
-        EvalRun.Outcome outcome = !graded ? EvalRun.Outcome.NOT_GRADED
-                : failed.isEmpty() ? EvalRun.Outcome.PASSED : EvalRun.Outcome.FAILED;
-        JsonNode error = run.path("error");
-        return new EvalRun(number, outcome, List.copyOf(failed), absent(error) ? null : text(error, "error of a run"),
+        JsonNode aborted = run.path("aborted");
+        return new EvalRun(number, outcome(run, graded, !failed.isEmpty()), List.copyOf(failed),
+                absent(aborted) ? optionalText(run.path("error"), "error of a run")
+                        : "aborted by a mock: " + optionalText(aborted.path("reason"), "reason of aborted"),
                 number(run.path("costUsd"), "costUsd"), number(run.path("durationSeconds"), "durationSeconds"),
                 bans.get(number));
+    }
+
+    private static EvalRun.Outcome outcome(JsonNode run, boolean graded, boolean failed) {
+        if (!absent(run.path("aborted"))) {
+            return EvalRun.Outcome.FAILED; // the tool gives it score 0, whatever its graders say
+        }
+        JsonNode skipped = run.path("skippedPaidGraders");
+        if (!graded || !absent(skipped) && bool(skipped, "skippedPaidGraders")) {
+            return EvalRun.Outcome.NOT_GRADED;
+        }
+        return failed ? EvalRun.Outcome.FAILED : EvalRun.Outcome.PASSED;
     }
 
     private static boolean absent(JsonNode node) {
@@ -112,6 +124,10 @@ class CheckFiles {
 
     private static String text(JsonNode node, String field) {
         return require(node.isString() && !node.stringValue().isBlank(), node, field, "a text").stringValue();
+    }
+
+    private static String optionalText(JsonNode node, String field) {
+        return absent(node) ? null : text(node, field);
     }
 
     private static boolean bool(JsonNode node, String field) {
@@ -173,7 +189,9 @@ class CheckFiles {
             }
             JsonNode root;
             try {
-                root = json.readTree(Files.readAllBytes(file));
+                // of two equal keys one would be lost, and it can be the one with the broken ban
+                root = json.reader().with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+                        .readTree(Files.readAllBytes(file));
             } catch (IOException | JacksonException e) {
                 throw new BrokenCheckFile(shownPath, "it cannot be read as JSON", e);
             }
