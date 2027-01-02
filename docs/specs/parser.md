@@ -1,11 +1,11 @@
 # Session log parser
 
-Status: as-built · Checked: 2026-12-25
+Status: as-built · Checked: 2027-01-02
 
 ## Purpose and flow
-Puts Claude Code session logs into PostgreSQL, so that SQL can answer which skills are used, how often and by whom, what a skill call took, and how the hooks work.
+Puts Claude Code session logs into PostgreSQL, so that SQL can answer which skills are used, how often and by whom, what a skill call, an answer of the model and a session took, and how the hooks work.
 In: every `*.jsonl` under `studio.session-logs` (default `~/.claude/projects`), subagent files included. Each line becomes an event, a hook line, a skipped line or a malformed line.
-Out, in the local database `studio`: table `session_event` (one row per `user` or `assistant` line) and view `skill_catalog` (one row per skill); table `hook_record` (one row per hook a line reports) and view `hook_catalog` (one row per hook and hook event); table `message_usage` (one row per answer of the model) and view `skill_call_usage` (one row per skill call).
+Out, in the local database `studio`: table `session_event` (one row per `user` or `assistant` line) and view `skill_catalog` (one row per skill); table `hook_record` (one row per hook a line reports) and view `hook_catalog` (one row per hook and hook event); table `message_usage` (one row per answer of the model) with the views `skill_call_usage` (one row per skill call), `model_response` (one row per answer, with its session and time) and `session_usage` (one row per session and model).
 Runs by itself while the studio runs: all logs at the start, then every minute the files that changed (`studio.auto-load`, `studio.auto-load-every`). By hand: `./mvnw spring-boot:run -Dspring-boot.run.profiles=load` prints a report and exits.
 
 ## Statements
@@ -21,6 +21,8 @@ Runs by itself while the studio runs: all logs at the start, then every minute t
 - `PARSER-API-3` — `hook_catalog` has one row per hook event and command: `runs` written in the logs, `errors` (Claude Code could not use the answer), `blocks` (the hook stopped a call or the end of a turn), `median_ms`, `last_seen_at`, `last_error_at` and `last_message`. An error is counted for the hook that ran in the same call, or for `unknown hook` when no run is found.
 - `PARSER-API-4` — `skill_call_usage` has one row per skill call, for the time until the next call in the session: `output_tokens`, `subagent_output_tokens`, `context_growth` (the fullest context minus the context at the call), `active_seconds` (a pause longer than 5 minutes counts as 5 minutes). Zeros when there is no answer yet.
 - `PARSER-API-5` — the studio loads the logs by itself only when `studio.auto-load` is true.
+- `PARSER-API-6` — `model_response` has one row per answer of the model: `session_id`, `model`, `responded_at` (time of the first loaded line of the answer), `input_tokens` (without the cache), `output_tokens`, `cache_write_tokens`, `cache_read_tokens`. A line that Claude Code wrote itself in place of the model is not an answer.
+- `PARSER-API-7` — `session_usage` has one row per session and model with the sums of the same four numbers. Tokens of a subagent belong to the session that started it. An answer that is in the logs of two sessions is counted once, for the session loaded first.
 - `PARSER-ERR-1` — a line that is not JSON, or has a required field missing or invalid, is reported as malformed and never throws. For a call of the Skill tool the skill name and the call id are required too; for a hook run, the hook event and the command.
 - `PARSER-ERR-2` — the reason of a malformed line does not quote the line: logs hold private text.
 - `PARSER-ERR-3` — a user message stored as plain text that starts with a tag the parser does not know, or with a skill command it cannot read, is loaded and its tag is in the report.
@@ -40,6 +42,7 @@ Runs by itself while the studio runs: all logs at the start, then every minute t
 - `skill_catalog` is a view, not a table, because it is then never older than the events.
 - Hooks have a table of their own, because one line can report several hooks, and a new load then fills it without emptying `session_event`.
 - Tokens have a table of their own for the same reason as hooks. It holds no session or time, because `line_id` leads to them in `session_event`.
+- `model_response` and `session_usage` are views, because all their numbers are already stored: answers loaded before are in them at once, and nothing is kept twice.
 - Time is not stored: `skill_call_usage` counts it from the times of the events.
 - Tokens written to the cache for an hour are stored apart, because they have another price and the logs are deleted later.
 - A changed file is read again from its start, because it is simple and repeated lines are stopped by the key. The state of the files is kept in memory, so each start reads all logs once.
@@ -53,4 +56,5 @@ Runs by itself while the studio runs: all logs at the start, then every minute t
 - The log format is not documented by Claude Code. Tests use made-up lines in the same shape, so a format change shows only in the report of a real load.
 - Limits of the numbers: a skill that was never called is not in the catalog; logs deleted before the first load are not counted; `demo` and `pack:demo` are two skills; a failed skill typed by the person is not seen, because its line has no result.
 - Limits of `skill_call_usage`: the logs do not say when a skill ends, so work after it, before the next call, is counted too; work of a background subagent goes to the call that was the latest at that moment.
+- Limits of `model_response` and `session_usage`: a full load goes by file path, not by time, so of two sessions with the same answer the later one can get its tokens; an answer without a `usage` block is not in the views and not in the report, and a cache number that is missing or not a number is stored as 0; the part of the cache kept for an hour has another price and is only in `message_usage`; the numbers come from the first loaded line of an answer, so if Claude Code starts to write partial numbers there, the sums are too low and no report shows it; an answer whose line is gone from `session_event` is in neither view.
 - Limits of the hook numbers: a quiet hook other than Stop leaves no run in the logs, so it can have blocks and no runs; a hook that left no trace is not listed; when two hooks run in one call, an error is given to the first command by name.
